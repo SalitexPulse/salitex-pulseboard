@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Salitex Pulse architecture
+- Keep sample endpoint adapters and demo security in `src/data/api.ts`; replacing this boundary later must not change the supplied endpoint fields.
+- Load dashboard data through TanStack Query and route loaders; components consume cached queries rather than fetching data.
+- Keep owner-specific presentation and shared visual tools under `src/components/pulse`; URL search parameters represent detail layers and filters so browser back works.
+- Demo sessions and device credentials are client-side simulations, never production access control; real access requires server-verified sessions and WebAuthn.
+- Use the guarded PWA registration module and VitePWA-generated worker only on published top-level pages; this prevents stale worker interference in previews.

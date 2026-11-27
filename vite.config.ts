@@ -8,8 +8,55 @@
 // hosting already compresses at the edge.
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
+  vite: {
+    plugins: [
+      VitePWA({
+        strategies: "generateSW",
+        filename: "sw.js",
+        registerType: "autoUpdate",
+        injectRegister: null,
+        manifest: false,
+        devOptions: { enabled: false },
+        includeAssets: ["favicon.svg", "icon-192.png", "icon-512.png", "manifest.webmanifest"],
+        workbox: {
+          globPatterns: ["**/*.{js,css,woff,woff2,png,svg}"],
+          maximumFileSizeToCacheInBytes: 5_000_000,
+          navigateFallback: null,
+          skipWaiting: true,
+          clientsClaim: true,
+          runtimeCaching: [
+            {
+              urlPattern: ({ request, url }) =>
+                url.origin === self.location.origin &&
+                !url.pathname.startsWith("/~oauth") &&
+                (request.mode === "navigate" ||
+                  /^\/(ads|bestsellers|stock|fulfilment|complaints|reports|settings|fabric|finished|process|outlets)?$/.test(
+                    url.pathname,
+                  )),
+              handler: "NetworkFirst",
+              options: { cacheName: "pulse-pages", networkTimeoutSeconds: 3 },
+            },
+            {
+              urlPattern: ({ url }) =>
+                url.origin === self.location.origin && url.pathname.startsWith("/__l5e/assets-v1/"),
+              handler: "CacheFirst",
+              options: { cacheName: "pulse-brand", expiration: { maxEntries: 20 } },
+            },
+            {
+              urlPattern: ({ url }) =>
+                url.origin === self.location.origin &&
+                /\/assets\/.*-[a-zA-Z0-9_-]{8,}\.(js|css|woff2?)$/.test(url.pathname),
+              handler: "CacheFirst",
+              options: { cacheName: "pulse-assets" },
+            },
+          ],
+        },
+      }),
+    ],
+  },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this

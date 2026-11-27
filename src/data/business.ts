@@ -1,0 +1,35 @@
+export const business = {
+  sample: true,
+  bought: 18400000,
+  sold: 12700000,
+  expenses: 2300000,
+  kept: 29800000,
+  cashCycle: 46,
+  fabric: [
+    { key: "Printed Lawn · FL-087", days: 8, value: 1840000 },
+    { key: "Chikankari · FL-091", days: 6, value: 1260000 },
+    { key: "Cambric · FL-094", days: 4, value: 940000 },
+    { key: "Khaddar · FL-096", days: 2, value: 720000 },
+  ],
+  age: [
+    { key: "0–30 days", count: 18400 },
+    { key: "31–60 days", count: 11200 },
+    { key: "61–90 days", count: 5700 },
+    { key: "90+ days", count: 2427 },
+  ],
+  process: [
+    { key: "Design", days: 3 },
+    { key: "Fabric", days: 6 },
+    { key: "Production", days: 12 },
+    { key: "Finish", days: 4 },
+    { key: "Dispatch", days: 2 },
+  ],
+  outlets: [
+    { key: "LuckyOne", city: "Karachi", sales: 1240000, stock: 2840 },
+    { key: "Square One", city: "Karachi", sales: 890000, stock: 2160 },
+    { key: "Atrium", city: "Karachi", sales: 760000, stock: 1920 },
+    { key: "Garrison", city: "Hyderabad", sales: 610000, stock: 1740 },
+    { key: "Auto Bhan", city: "Hyderabad", sales: 540000, stock: 1580 },
+    { key: "Swat", city: "Swat", sales: 420000, stock: 1420 },
+  ],
+};

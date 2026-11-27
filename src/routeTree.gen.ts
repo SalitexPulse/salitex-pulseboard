@@ -10,33 +10,180 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdsRouteImport } from './routes/ads'
+import { Route as BestsellersRouteImport } from './routes/bestsellers'
+import { Route as ComplaintsRouteImport } from './routes/complaints'
+import { Route as FabricRouteImport } from './routes/fabric'
+import { Route as FinishedRouteImport } from './routes/finished'
+import { Route as FulfilmentRouteImport } from './routes/fulfilment'
+import { Route as OutletsRouteImport } from './routes/outlets'
+import { Route as ProcessRouteImport } from './routes/process'
+import { Route as ReportsRouteImport } from './routes/reports'
+import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as StockRouteImport } from './routes/stock'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdsRoute = AdsRouteImport.update({
+  id: '/ads',
+  path: '/ads',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BestsellersRoute = BestsellersRouteImport.update({
+  id: '/bestsellers',
+  path: '/bestsellers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ComplaintsRoute = ComplaintsRouteImport.update({
+  id: '/complaints',
+  path: '/complaints',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FabricRoute = FabricRouteImport.update({
+  id: '/fabric',
+  path: '/fabric',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FinishedRoute = FinishedRouteImport.update({
+  id: '/finished',
+  path: '/finished',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FulfilmentRoute = FulfilmentRouteImport.update({
+  id: '/fulfilment',
+  path: '/fulfilment',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OutletsRoute = OutletsRouteImport.update({
+  id: '/outlets',
+  path: '/outlets',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProcessRoute = ProcessRouteImport.update({
+  id: '/process',
+  path: '/process',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReportsRoute = ReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StockRoute = StockRouteImport.update({
+  id: '/stock',
+  path: '/stock',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/ads': typeof AdsRoute
+  '/bestsellers': typeof BestsellersRoute
+  '/complaints': typeof ComplaintsRoute
+  '/fabric': typeof FabricRoute
+  '/finished': typeof FinishedRoute
+  '/fulfilment': typeof FulfilmentRoute
+  '/outlets': typeof OutletsRoute
+  '/process': typeof ProcessRoute
+  '/reports': typeof ReportsRoute
+  '/settings': typeof SettingsRoute
+  '/stock': typeof StockRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/ads': typeof AdsRoute
+  '/bestsellers': typeof BestsellersRoute
+  '/complaints': typeof ComplaintsRoute
+  '/fabric': typeof FabricRoute
+  '/finished': typeof FinishedRoute
+  '/fulfilment': typeof FulfilmentRoute
+  '/outlets': typeof OutletsRoute
+  '/process': typeof ProcessRoute
+  '/reports': typeof ReportsRoute
+  '/settings': typeof SettingsRoute
+  '/stock': typeof StockRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/ads': typeof AdsRoute
+  '/bestsellers': typeof BestsellersRoute
+  '/complaints': typeof ComplaintsRoute
+  '/fabric': typeof FabricRoute
+  '/finished': typeof FinishedRoute
+  '/fulfilment': typeof FulfilmentRoute
+  '/outlets': typeof OutletsRoute
+  '/process': typeof ProcessRoute
+  '/reports': typeof ReportsRoute
+  '/settings': typeof SettingsRoute
+  '/stock': typeof StockRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/ads'
+    | '/bestsellers'
+    | '/complaints'
+    | '/fabric'
+    | '/finished'
+    | '/fulfilment'
+    | '/outlets'
+    | '/process'
+    | '/reports'
+    | '/settings'
+    | '/stock'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/ads'
+    | '/bestsellers'
+    | '/complaints'
+    | '/fabric'
+    | '/finished'
+    | '/fulfilment'
+    | '/outlets'
+    | '/process'
+    | '/reports'
+    | '/settings'
+    | '/stock'
+  id:
+    | '__root__'
+    | '/'
+    | '/ads'
+    | '/bestsellers'
+    | '/complaints'
+    | '/fabric'
+    | '/finished'
+    | '/fulfilment'
+    | '/outlets'
+    | '/process'
+    | '/reports'
+    | '/settings'
+    | '/stock'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdsRoute: typeof AdsRoute
+  BestsellersRoute: typeof BestsellersRoute
+  ComplaintsRoute: typeof ComplaintsRoute
+  FabricRoute: typeof FabricRoute
+  FinishedRoute: typeof FinishedRoute
+  FulfilmentRoute: typeof FulfilmentRoute
+  OutletsRoute: typeof OutletsRoute
+  ProcessRoute: typeof ProcessRoute
+  ReportsRoute: typeof ReportsRoute
+  SettingsRoute: typeof SettingsRoute
+  StockRoute: typeof StockRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +195,99 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ads': {
+      id: '/ads'
+      path: '/ads'
+      fullPath: '/ads'
+      preLoaderRoute: typeof AdsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/bestsellers': {
+      id: '/bestsellers'
+      path: '/bestsellers'
+      fullPath: '/bestsellers'
+      preLoaderRoute: typeof BestsellersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/complaints': {
+      id: '/complaints'
+      path: '/complaints'
+      fullPath: '/complaints'
+      preLoaderRoute: typeof ComplaintsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fabric': {
+      id: '/fabric'
+      path: '/fabric'
+      fullPath: '/fabric'
+      preLoaderRoute: typeof FabricRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/finished': {
+      id: '/finished'
+      path: '/finished'
+      fullPath: '/finished'
+      preLoaderRoute: typeof FinishedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fulfilment': {
+      id: '/fulfilment'
+      path: '/fulfilment'
+      fullPath: '/fulfilment'
+      preLoaderRoute: typeof FulfilmentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/outlets': {
+      id: '/outlets'
+      path: '/outlets'
+      fullPath: '/outlets'
+      preLoaderRoute: typeof OutletsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/process': {
+      id: '/process'
+      path: '/process'
+      fullPath: '/process'
+      preLoaderRoute: typeof ProcessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reports': {
+      id: '/reports'
+      path: '/reports'
+      fullPath: '/reports'
+      preLoaderRoute: typeof ReportsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/stock': {
+      id: '/stock'
+      path: '/stock'
+      fullPath: '/stock'
+      preLoaderRoute: typeof StockRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdsRoute: AdsRoute,
+  BestsellersRoute: BestsellersRoute,
+  ComplaintsRoute: ComplaintsRoute,
+  FabricRoute: FabricRoute,
+  FinishedRoute: FinishedRoute,
+  FulfilmentRoute: FulfilmentRoute,
+  OutletsRoute: OutletsRoute,
+  ProcessRoute: ProcessRoute,
+  ReportsRoute: ReportsRoute,
+  SettingsRoute: SettingsRoute,
+  StockRoute: StockRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
