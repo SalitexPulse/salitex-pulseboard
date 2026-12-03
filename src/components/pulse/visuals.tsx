@@ -9,16 +9,15 @@ import {
   Tooltip,
   ReferenceLine,
   Cell,
-  PieChart,
-  Pie,
   LineChart,
   Line,
 } from "recharts";
-import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { money, label } from "@/data/queries";
-import type { Pulse } from "./hooks";
+import { coverState } from "@/data/api";
+import { usePulse, type Pulse } from "./hooks";
+import { useAnimateOnce, useChanged } from "./motion";
 export function Card({
   title,
   tone = "rose",
@@ -101,13 +100,11 @@ export function Stat({
   onClick: () => void;
   index?: number;
 }) {
-  const reduced = useReducedMotion();
+  const flash = useChanged(`tile:${title}`, value);
   return (
-    <motion.div
-      className={`metric-tile ${tone}`}
-      initial={reduced ? false : { opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.2, delay: index * 0.04 }}
+    <div
+      className={`metric-tile anim-in ${tone} ${flash ? "anim-flash" : ""}`}
+      style={{ "--i": Math.min(index, 8) } as React.CSSProperties}
       role="button"
       tabIndex={0}
       aria-label={`${title} details`}
@@ -127,7 +124,7 @@ export function Stat({
       </div>
       <div className="metric-foot">{foot}</div>
       {children}
-    </motion.div>
+    </div>
   );
 }
 export function Spark({ data }: { data: number[] }) {
@@ -178,7 +175,7 @@ export function SalesChart({
   data: Pulse["board"]["sales7"];
   onClick: () => void;
 }) {
-  const reduced = useReducedMotion();
+  const animate = useAnimateOnce(1000);
   return (
     <ResponsiveContainer width="100%" height="100%">
       <BarChart data={data} margin={{ top: 22, right: 4, bottom: 0, left: 0 }} onClick={onClick}>
@@ -198,8 +195,9 @@ export function SalesChart({
           dataKey="net"
           radius={[8, 8, 8, 8]}
           maxBarSize={34}
-          isAnimationActive={!reduced}
-          animationDuration={220}
+          isAnimationActive={animate}
+          animationDuration={700}
+          animationEasing="ease-out"
         >
           {data.map((v, i) => (
             <Cell
@@ -253,120 +251,118 @@ export function BestTable({
   rows: Pulse["bestsellers"]["rows"];
   onRow: (code: string) => void;
 }) {
+  const { data } = usePulse();
+  const { coverRedDays: red, coverAmberDays: amber } = data.settings.settings;
   return (
-    <div className="table-wrap">
-      <table className="pulse-table">
-        <thead>
-          <tr>
-            <th>Design</th>
-            <th>Sold yesterday</th>
-            <th>On hand</th>
-            <th>Days of cover</th>
-            <th>Sizes</th>
-            <th>Ads</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr
+    <>
+      <div className="table-wrap best-table">
+        <table className="pulse-table">
+          <thead>
+            <tr>
+              <th>Design</th>
+              <th>Sold yesterday</th>
+              <th>On hand</th>
+              <th>Days of cover</th>
+              <th>Sizes</th>
+              <th>Ads</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr
+                key={r.code}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onRow(r.code);
+                }}
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") onRow(r.code);
+                }}
+              >
+                <td className="design-cell">
+                  {r.name}
+                  <span className="design-code">{r.code}</span>
+                </td>
+                <td>{r.soldYesterday}</td>
+                <td>{r.onHand}</td>
+                <td>
+                  <div className="cover">
+                    <div className={`cover-track ${coverState(r.cover, red, amber)}`}>
+                      <span style={{ width: `${Math.min((r.cover / 20) * 100, 100)}%` }} />
+                    </div>
+                    <span>{r.cover} days</span>
+                  </div>
+                </td>
+                <td>
+                  {r.sizes.length > 0 && (
+                    <div className="size-chips">
+                      {r.sizes.map((s) => (
+                        <span
+                          key={s.size}
+                          className={`size-chip ${s.low ? "low" : ""}`}
+                          title={`${s.size}: ${s.onHand} on hand · ${s.cover} days`}
+                        >
+                          {s.size}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </td>
+                <td>
+                  <span className={`ad-chip ${r.adsOn ? "" : "off"}`}>
+                    {r.adsOn ? "On" : "Off"}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="best-list">
+        {rows.map((r) => {
+          const state = coverState(r.cover, red, amber);
+          return (
+            <div
               key={r.code}
-              onClick={(e) => {
-                e.stopPropagation();
-                onRow(r.code);
-              }}
+              className="best-row"
+              role="button"
               tabIndex={0}
+              onClick={() => onRow(r.code)}
               onKeyDown={(e) => {
                 if (e.key === "Enter") onRow(r.code);
               }}
             >
-              <td className="design-cell">
-                {r.name}
-                <span className="design-code">{r.code}</span>
-              </td>
-              <td>{r.soldYesterday}</td>
-              <td>{r.onHand}</td>
-              <td>
-                <div className="cover">
-                  <div className={`cover-track ${r.state}`}>
-                    <span style={{ width: `${Math.min((r.cover / 20) * 100, 100)}%` }} />
+              <div className="best-main">
+                <strong>{r.name}</strong>
+                <small>{r.code}</small>
+                <small>
+                  {r.soldYesterday} sold yesterday · {r.onHand} on hand
+                </small>
+                {r.sizes.length > 0 && (
+                  <div className="size-chips">
+                    {r.sizes.map((z) => (
+                      <span key={z.size} className={`size-chip ${z.low ? "low" : ""}`}>
+                        {z.size}
+                      </span>
+                    ))}
                   </div>
-                  <span>{r.cover} days</span>
+                )}
+              </div>
+              <div className="best-cover">
+                <b className={state}>{r.cover} days</b>
+                <div className={`cover-track ${state}`}>
+                  <span style={{ width: `${Math.min(((r.cover ?? 0) / 20) * 100, 100)}%` }} />
                 </div>
-              </td>
-              <td>
-                <div className="size-chips">
-                  {r.sizes.map((s) => (
-                    <span
-                      key={s.size}
-                      className={`size-chip ${s.low ? "low" : ""}`}
-                      title={`${s.size}: ${s.onHand} on hand · ${s.cover} days`}
-                    >
-                      {s.size === "Unstitched" ? "U" : s.size}
-                    </span>
-                  ))}
-                </div>
-              </td>
-              <td>
-                <span className={`ad-chip ${r.adsOn ? "" : "off"}`}>{r.adsOn ? "On" : "Off"}</span>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-export function Channels({
-  data,
-  onClick,
-}: {
-  data: Pulse["board"]["channels"];
-  onClick: (key: string) => void;
-}) {
-  const positive = data.filter((d) => d.net > 0);
-  const reduced = useReducedMotion();
-  return (
-    <div className="donut-layout rose">
-      <div className="donut">
-        <ResponsiveContainer>
-          <PieChart>
-            <Pie
-              data={positive}
-              dataKey="net"
-              nameKey="key"
-              innerRadius="66%"
-              outerRadius="93%"
-              paddingAngle={1}
-              stroke="none"
-              isAnimationActive={!reduced}
-              animationDuration={200}
-              onClick={(d) => onClick(String(d.key))}
-            >
-              {positive.map((d, i) => (
-                <Cell
-                  key={d.key}
-                  fill={`color-mix(in oklab, var(--primary) ${100 - i * 20}%, var(--rose-tint))`}
-                />
-              ))}
-            </Pie>
-            <Tooltip
-              formatter={(value, name) => [money(Number(value), true), label(String(name))]}
-            />
-          </PieChart>
-        </ResponsiveContainer>
-        <span className="donut-centre">{data[0]?.share}%</span>
+                <span className={`ad-chip ${r.adsOn ? "" : "off"}`}>
+                  Ads {r.adsOn ? "on" : "off"}
+                </span>
+              </div>
+            </div>
+          );
+        })}
       </div>
-      <div className="donut-legend">
-        {data.map((d, i) => (
-          <div key={d.key} onClick={() => onClick(d.key)}>
-            <i className="legend-dot" style={{ opacity: Math.max(0.25, 1 - i * 0.13) }} />
-            <span>
-              {label(d.key)} {d.share}%
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
+    </>
   );
 }
 export function BarList({
@@ -389,7 +385,12 @@ export function BarList({
           key={String(r["key"] ?? r["category"] ?? i)}
           onClick={() => onClick?.(String(r["key"] ?? r["category"]))}
         >
-          <span>{label(String(r["key"] ?? r["category"]))}</span>
+          <span>
+            {label(String(r["key"] ?? r["category"]))}
+            {Number(r[valueKey]) < 0 && (
+              <small className="returns-note">returns exceeded sales</small>
+            )}
+          </span>
           <div className="bar-list-track">
             <span style={{ width: `${(Math.max(0, Number(r[valueKey])) / max) * 100}%` }} />
           </div>

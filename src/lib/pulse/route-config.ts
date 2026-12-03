@@ -1,8 +1,16 @@
-import { pulseQuery, validatePulseSearch } from "@/data/queries";
+import { pulseQuery, ownerQuery, validatePulseSearch } from "@/data/queries";
+import { reportQuery } from "@/data/report";
 import type { QueryClient } from "@tanstack/react-query";
 export const routeSearch = validatePulseSearch;
 export const loadPulse = ({ context }: { context: { queryClient: QueryClient } }) =>
-  context.queryClient.ensureQueryData(pulseQuery);
+  Promise.all([
+    context.queryClient.ensureQueryData(pulseQuery),
+    context.queryClient.ensureQueryData(ownerQuery),
+    // the report needs the signed-in cookie, so it is only fetched in the browser, and a missing report never breaks the page
+    typeof window === "undefined"
+      ? undefined
+      : context.queryClient.ensureQueryData(reportQuery).catch(() => undefined),
+  ]);
 export function pulseHead(title: string, description: string) {
   return {
     meta: [

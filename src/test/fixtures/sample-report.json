@@ -1,0 +1,1475 @@
+{
+ "source": "SAMPLE report (invented numbers)",
+ "reportDate": "2030-01-27",
+ "stockDate": "2030-01-28",
+ "daily": [
+  {
+   "date": "2030-01-01",
+   "suits": 438,
+   "value": 2032846
+  },
+  {
+   "date": "2030-01-02",
+   "suits": 310,
+   "value": 1312958
+  },
+  {
+   "date": "2030-01-03",
+   "suits": 316,
+   "value": 1451345
+  },
+  {
+   "date": "2030-01-04",
+   "suits": 397,
+   "value": 1817745
+  },
+  {
+   "date": "2030-01-05",
+   "suits": 333,
+   "value": 1392115
+  },
+  {
+   "date": "2030-01-06",
+   "suits": 535,
+   "value": 2228888
+  },
+  {
+   "date": "2030-01-07",
+   "suits": 285,
+   "value": 1147210
+  },
+  {
+   "date": "2030-01-08",
+   "suits": 284,
+   "value": 1237950
+  },
+  {
+   "date": "2030-01-09",
+   "suits": 522,
+   "value": 2236787
+  },
+  {
+   "date": "2030-01-10",
+   "suits": 342,
+   "value": 1392831
+  },
+  {
+   "date": "2030-01-11",
+   "suits": 340,
+   "value": 1362119
+  },
+  {
+   "date": "2030-01-12",
+   "suits": 522,
+   "value": 2042337
+  },
+  {
+   "date": "2030-01-13",
+   "suits": 410,
+   "value": 1812494
+  },
+  {
+   "date": "2030-01-14",
+   "suits": 345,
+   "value": 1487719
+  },
+  {
+   "date": "2030-01-15",
+   "suits": 375,
+   "value": 1695155
+  },
+  {
+   "date": "2030-01-16",
+   "suits": 533,
+   "value": 2527679
+  },
+  {
+   "date": "2030-01-17",
+   "suits": 380,
+   "value": 1809799
+  },
+  {
+   "date": "2030-01-18",
+   "suits": 430,
+   "value": 1862902
+  },
+  {
+   "date": "2030-01-19",
+   "suits": 472,
+   "value": 2172703
+  },
+  {
+   "date": "2030-01-20",
+   "suits": 390,
+   "value": 1841748
+  },
+  {
+   "date": "2030-01-21",
+   "suits": 532,
+   "value": 2269246
+  },
+  {
+   "date": "2030-01-22",
+   "suits": 504,
+   "value": 2082610
+  },
+  {
+   "date": "2030-01-23",
+   "suits": 461,
+   "value": 1912021
+  },
+  {
+   "date": "2030-01-24",
+   "suits": 486,
+   "value": 2301026
+  },
+  {
+   "date": "2030-01-25",
+   "suits": 359,
+   "value": 1477060
+  },
+  {
+   "date": "2030-01-26",
+   "suits": 395,
+   "value": 1670614
+  },
+  {
+   "date": "2030-01-27",
+   "suits": 303,
+   "value": 1374949
+  }
+ ],
+ "target": {
+  "monthly": 57500000,
+  "perDayRequired": 1854839,
+  "achieved": 47952856,
+  "remaining": 9547144,
+  "remainingPerDay": 3182381,
+  "avgPerDay": 1776032,
+  "forecast": 53280951,
+  "units": 10999
+ },
+ "stockByType": [
+  {
+   "type": "Bottoms",
+   "designs": 85,
+   "skuChange": 1,
+   "qtyChange": 117,
+   "qty": 3500,
+   "retail": 14000000,
+   "discount": 7246608,
+   "afterDiscount": 6753392
+  },
+  {
+   "type": "Dupatta",
+   "designs": 92,
+   "skuChange": -1,
+   "qtyChange": 76,
+   "qty": 2200,
+   "retail": 9790000,
+   "discount": 5118569,
+   "afterDiscount": 4671431
+  },
+  {
+   "type": "Shawl",
+   "designs": 50,
+   "skuChange": 2,
+   "qtyChange": 109,
+   "qty": 40,
+   "retail": 196000,
+   "discount": 84701,
+   "afterDiscount": 111299
+  },
+  {
+   "type": "Fragrances",
+   "designs": 79,
+   "skuChange": 1,
+   "qtyChange": -1,
+   "qty": 700,
+   "retail": 3745000,
+   "discount": 1831421,
+   "afterDiscount": 1913579
+  },
+  {
+   "type": "Beauty",
+   "designs": 36,
+   "skuChange": 2,
+   "qtyChange": -15,
+   "qty": 900,
+   "retail": 5220000,
+   "discount": 2502091,
+   "afterDiscount": 2717909
+  },
+  {
+   "type": "Earrings",
+   "designs": 82,
+   "skuChange": -1,
+   "qtyChange": 123,
+   "qty": 500,
+   "retail": 3125000,
+   "discount": 1148161,
+   "afterDiscount": 1976839
+  },
+  {
+   "type": "Candles",
+   "designs": 45,
+   "skuChange": -2,
+   "qtyChange": 71,
+   "qty": 300,
+   "retail": 2010000,
+   "discount": 748099,
+   "afterDiscount": 1261901
+  },
+  {
+   "type": "Stitched",
+   "designs": 98,
+   "skuChange": 0,
+   "qtyChange": -39,
+   "qty": 6000,
+   "retail": 42900000,
+   "discount": 18636846,
+   "afterDiscount": 24263154
+  },
+  {
+   "type": "Unstitched",
+   "designs": 46,
+   "skuChange": -1,
+   "qtyChange": 122,
+   "qty": 9000,
+   "retail": 68400000,
+   "discount": 34747808,
+   "afterDiscount": 33652192
+  },
+  {
+   "type": "Unstitched Trouser",
+   "designs": 44,
+   "skuChange": 2,
+   "qtyChange": -7,
+   "qty": 1200,
+   "retail": 9660000,
+   "discount": 5310642,
+   "afterDiscount": 4349358
+  }
+ ],
+ "stockByCategory": [
+  {
+   "category": "Ready to Wear",
+   "skus": 177,
+   "liveOnWebsite": 4553,
+   "qty": 6615,
+   "retail": 43224704,
+   "discount": 21028565,
+   "afterDiscount": 22196139
+  },
+  {
+   "category": "Embroidered",
+   "skus": 270,
+   "liveOnWebsite": 4051,
+   "qty": 6847,
+   "retail": 44740672,
+   "discount": 21766075,
+   "afterDiscount": 22974597
+  },
+  {
+   "category": "Printed",
+   "skus": 383,
+   "liveOnWebsite": 4303,
+   "qty": 6196,
+   "retail": 40486812,
+   "discount": 19696596,
+   "afterDiscount": 20790216
+  },
+  {
+   "category": "Accessories",
+   "skus": 388,
+   "liveOnWebsite": 3542,
+   "qty": 4682,
+   "retail": 30593812,
+   "discount": 14883710,
+   "afterDiscount": 15710102
+  }
+ ],
+ "stockByLocation": [
+  {
+   "location": "Order Fulfillment",
+   "gtechQty": 7092,
+   "qty": 6471,
+   "retail": 42283758,
+   "discount": 20570800,
+   "afterDiscount": 21712958
+  },
+  {
+   "location": "Outlet One",
+   "gtechQty": 6514,
+   "qty": 6151,
+   "retail": 40192767,
+   "discount": 19553545,
+   "afterDiscount": 20639222
+  },
+  {
+   "location": "Outlet Two",
+   "gtechQty": 6701,
+   "qty": 6591,
+   "retail": 43067879,
+   "discount": 20952271,
+   "afterDiscount": 22115608
+  },
+  {
+   "location": "Outlet Three",
+   "gtechQty": 5786,
+   "qty": 5127,
+   "retail": 33501596,
+   "discount": 16298330,
+   "afterDiscount": 17203266
+  }
+ ],
+ "mixYesterday": {
+  "Bottoms": 1,
+  "Dupatta": 2,
+  "Shawl": 0,
+  "Fragrances": 1,
+  "Beauty": 1,
+  "Earrings": 0,
+  "Candles": 0,
+  "Stitched": 17,
+  "Unstitched": 280,
+  "Unstitched Trouser": 1
+ },
+ "mixMonth": {
+  "Bottoms": 22,
+  "Dupatta": 66,
+  "Shawl": 0,
+  "Fragrances": 22,
+  "Beauty": 33,
+  "Earrings": 11,
+  "Candles": 11,
+  "Stitched": 605,
+  "Unstitched": 10207,
+  "Unstitched Trouser": 22
+ },
+ "mixSplit": {
+  "yesterday": {
+   "onSale": 294,
+   "fullPrice": 9
+  },
+  "month": {
+   "onSale": 10449,
+   "fullPrice": 550
+  }
+ },
+ "platforms": [
+  {
+   "platform": "Online",
+   "orders": 7981,
+   "value": 47145538,
+   "spend": 7812716,
+   "spendPct": 16.6
+  },
+  {
+   "platform": "Sanaullah",
+   "orders": 30,
+   "value": 122163,
+   "spend": 18324,
+   "spendPct": 15
+  },
+  {
+   "platform": "LAAM (units)",
+   "orders": 927,
+   "value": 3312679,
+   "spend": null,
+   "spendPct": 15
+  },
+  {
+   "platform": "Daraz",
+   "orders": 156,
+   "value": 685155,
+   "spend": 102773,
+   "spendPct": 15
+  }
+ ],
+ "online": [
+  {
+   "date": "2030-01-01",
+   "orders": 325,
+   "net": 2032846,
+   "gross": 2114160,
+   "marketplaces": 9134,
+   "spend": 333000,
+   "traffic": 35603,
+   "gtechSale": 2351265,
+   "gtechReturn": 134808,
+   "margin": 55068
+  },
+  {
+   "date": "2030-01-02",
+   "orders": 244,
+   "net": 1312958,
+   "gross": 1365476,
+   "marketplaces": 35490,
+   "spend": 168706,
+   "traffic": 32433,
+   "gtechSale": 1517820,
+   "gtechReturn": 14634,
+   "margin": 87225
+  },
+  {
+   "date": "2030-01-03",
+   "orders": 213,
+   "net": 1451345,
+   "gross": 1509399,
+   "marketplaces": 73136,
+   "spend": 182576,
+   "traffic": 30202,
+   "gtechSale": 1738107,
+   "gtechReturn": 72985,
+   "margin": 32457
+  },
+  {
+   "date": "2030-01-04",
+   "orders": 299,
+   "net": 1817745,
+   "gross": 1890455,
+   "marketplaces": 62292,
+   "spend": 296871,
+   "traffic": 32315,
+   "gtechSale": 2152555,
+   "gtechReturn": 432914,
+   "margin": 39047
+  },
+  {
+   "date": "2030-01-05",
+   "orders": 230,
+   "net": 1392115,
+   "gross": 1447800,
+   "marketplaces": 57838,
+   "spend": 216770,
+   "traffic": 33423,
+   "gtechSale": 1874876,
+   "gtechReturn": 209602,
+   "margin": 32371
+  },
+  {
+   "date": "2030-01-06",
+   "orders": 420,
+   "net": 2228888,
+   "gross": 2318044,
+   "marketplaces": 18914,
+   "spend": 386618,
+   "traffic": 29867,
+   "gtechSale": 2527347,
+   "gtechReturn": 556546,
+   "margin": 71158
+  },
+  {
+   "date": "2030-01-07",
+   "orders": 206,
+   "net": 1147210,
+   "gross": 1193098,
+   "marketplaces": 7802,
+   "spend": 193638,
+   "traffic": 30905,
+   "gtechSale": 1602811,
+   "gtechReturn": 121536,
+   "margin": 95516
+  },
+  {
+   "date": "2030-01-08",
+   "orders": 195,
+   "net": 1237950,
+   "gross": 1287468,
+   "marketplaces": 23498,
+   "spend": 158884,
+   "traffic": 34309,
+   "gtechSale": 1492419,
+   "gtechReturn": 39120,
+   "margin": 35673
+  },
+  {
+   "date": "2030-01-09",
+   "orders": 400,
+   "net": 2236787,
+   "gross": 2326258,
+   "marketplaces": 12659,
+   "spend": 442161,
+   "traffic": 33166,
+   "gtechSale": 2787812,
+   "gtechReturn": 496436,
+   "margin": 86084
+  },
+  {
+   "date": "2030-01-10",
+   "orders": 234,
+   "net": 1392831,
+   "gross": 1448544,
+   "marketplaces": 15704,
+   "spend": 275767,
+   "traffic": 34082,
+   "gtechSale": 1817529,
+   "gtechReturn": 220166,
+   "margin": 40429
+  },
+  {
+   "date": "2030-01-11",
+   "orders": 262,
+   "net": 1362119,
+   "gross": 1416604,
+   "marketplaces": 0,
+   "spend": 276527,
+   "traffic": 28775,
+   "gtechSale": 1681092,
+   "gtechReturn": 17252,
+   "margin": 54165
+  },
+  {
+   "date": "2030-01-12",
+   "orders": 363,
+   "net": 2042337,
+   "gross": 2124030,
+   "marketplaces": 54591,
+   "spend": 275688,
+   "traffic": 32573,
+   "gtechSale": 2313463,
+   "gtechReturn": 471957,
+   "margin": 101283
+  },
+  {
+   "date": "2030-01-13",
+   "orders": 310,
+   "net": 1812494,
+   "gross": 1884994,
+   "marketplaces": 58043,
+   "spend": 333278,
+   "traffic": 26844,
+   "gtechSale": 2405373,
+   "gtechReturn": 258609,
+   "margin": 69062
+  },
+  {
+   "date": "2030-01-14",
+   "orders": 234,
+   "net": 1487719,
+   "gross": 1547228,
+   "marketplaces": 11129,
+   "spend": 208786,
+   "traffic": 31109,
+   "gtechSale": 1724638,
+   "gtechReturn": 277325,
+   "margin": 85294
+  },
+  {
+   "date": "2030-01-15",
+   "orders": 270,
+   "net": 1695155,
+   "gross": 1762961,
+   "marketplaces": 17331,
+   "spend": 248059,
+   "traffic": 37205,
+   "gtechSale": 2254181,
+   "gtechReturn": 84659,
+   "margin": 89319
+  },
+  {
+   "date": "2030-01-16",
+   "orders": 387,
+   "net": 2527679,
+   "gross": 2628786,
+   "marketplaces": 0,
+   "spend": 346473,
+   "traffic": 35964,
+   "gtechSale": 3507783,
+   "gtechReturn": 601757,
+   "margin": 33942
+  },
+  {
+   "date": "2030-01-17",
+   "orders": 273,
+   "net": 1809799,
+   "gross": 1882191,
+   "marketplaces": 38629,
+   "spend": 348252,
+   "traffic": 35916,
+   "gtechSale": 2504742,
+   "gtechReturn": 419735,
+   "margin": 78775
+  },
+  {
+   "date": "2030-01-18",
+   "orders": 314,
+   "net": 1862902,
+   "gross": 1937418,
+   "marketplaces": 36160,
+   "spend": 306354,
+   "traffic": 36221,
+   "gtechSale": 2256018,
+   "gtechReturn": 88345,
+   "margin": 88793
+  },
+  {
+   "date": "2030-01-19",
+   "orders": 319,
+   "net": 2172703,
+   "gross": 2259611,
+   "marketplaces": 33609,
+   "spend": 299977,
+   "traffic": 29613,
+   "gtechSale": 2967839,
+   "gtechReturn": 394311,
+   "margin": 86890
+  },
+  {
+   "date": "2030-01-20",
+   "orders": 298,
+   "net": 1841748,
+   "gross": 1915418,
+   "marketplaces": 57228,
+   "spend": 296269,
+   "traffic": 33805,
+   "gtechSale": 2292756,
+   "gtechReturn": 49909,
+   "margin": 84532
+  },
+  {
+   "date": "2030-01-21",
+   "orders": 358,
+   "net": 2269246,
+   "gross": 2360016,
+   "marketplaces": 25146,
+   "spend": 366000,
+   "traffic": 33456,
+   "gtechSale": 3048897,
+   "gtechReturn": 121478,
+   "margin": 47349
+  },
+  {
+   "date": "2030-01-22",
+   "orders": 400,
+   "net": 2082610,
+   "gross": 2165914,
+   "marketplaces": 8493,
+   "spend": 428999,
+   "traffic": 29488,
+   "gtechSale": 2800069,
+   "gtechReturn": 506003,
+   "margin": 69412
+  },
+  {
+   "date": "2030-01-23",
+   "orders": 314,
+   "net": 1912021,
+   "gross": 1988502,
+   "marketplaces": 5253,
+   "spend": 344063,
+   "traffic": 26583,
+   "gtechSale": 2216282,
+   "gtechReturn": 243471,
+   "margin": 109760
+  },
+  {
+   "date": "2030-01-24",
+   "orders": 346,
+   "net": 2301026,
+   "gross": 2393067,
+   "marketplaces": 24550,
+   "spend": 310588,
+   "traffic": 37476,
+   "gtechSale": 2546335,
+   "gtechReturn": 507623,
+   "margin": 63837
+  },
+  {
+   "date": "2030-01-25",
+   "orders": 253,
+   "net": 1477060,
+   "gross": 1536142,
+   "marketplaces": 69034,
+   "spend": 249426,
+   "traffic": 31704,
+   "gtechSale": 1879526,
+   "gtechReturn": 196199,
+   "margin": 29099
+  },
+  {
+   "date": "2030-01-26",
+   "orders": 305,
+   "net": 1670614,
+   "gross": 1737439,
+   "marketplaces": 12738,
+   "spend": 317019,
+   "traffic": 27170,
+   "gtechSale": 2012652,
+   "gtechReturn": 267181,
+   "margin": 76520
+  },
+  {
+   "date": "2030-01-27",
+   "orders": 209,
+   "net": 1374949,
+   "gross": 1429947,
+   "marketplaces": 38917,
+   "spend": 201967,
+   "traffic": 29839,
+   "gtechSale": 1568366,
+   "gtechReturn": 267830,
+   "margin": 92064
+  }
+ ],
+ "sanaullah": [
+  {
+   "date": "2030-01-01",
+   "orders": 0,
+   "value": 0
+  },
+  {
+   "date": "2030-01-02",
+   "orders": 0,
+   "value": 0
+  },
+  {
+   "date": "2030-01-03",
+   "orders": 0,
+   "value": 0
+  },
+  {
+   "date": "2030-01-04",
+   "orders": 0,
+   "value": 0
+  },
+  {
+   "date": "2030-01-05",
+   "orders": 3,
+   "value": 14322
+  },
+  {
+   "date": "2030-01-06",
+   "orders": 2,
+   "value": 8640
+  },
+  {
+   "date": "2030-01-07",
+   "orders": 0,
+   "value": 0
+  },
+  {
+   "date": "2030-01-08",
+   "orders": 2,
+   "value": 5502
+  },
+  {
+   "date": "2030-01-09",
+   "orders": 2,
+   "value": 7924
+  },
+  {
+   "date": "2030-01-10",
+   "orders": 0,
+   "value": 0
+  },
+  {
+   "date": "2030-01-11",
+   "orders": 0,
+   "value": 0
+  },
+  {
+   "date": "2030-01-12",
+   "orders": 1,
+   "value": 4467
+  },
+  {
+   "date": "2030-01-13",
+   "orders": 3,
+   "value": 11634
+  },
+  {
+   "date": "2030-01-14",
+   "orders": 2,
+   "value": 6784
+  },
+  {
+   "date": "2030-01-15",
+   "orders": 3,
+   "value": 12198
+  },
+  {
+   "date": "2030-01-16",
+   "orders": 0,
+   "value": 0
+  },
+  {
+   "date": "2030-01-17",
+   "orders": 3,
+   "value": 13419
+  },
+  {
+   "date": "2030-01-18",
+   "orders": 0,
+   "value": 0
+  },
+  {
+   "date": "2030-01-19",
+   "orders": 1,
+   "value": 4685
+  },
+  {
+   "date": "2030-01-20",
+   "orders": 2,
+   "value": 9900
+  },
+  {
+   "date": "2030-01-21",
+   "orders": 0,
+   "value": 0
+  },
+  {
+   "date": "2030-01-22",
+   "orders": 3,
+   "value": 8493
+  },
+  {
+   "date": "2030-01-23",
+   "orders": 0,
+   "value": 0
+  },
+  {
+   "date": "2030-01-24",
+   "orders": 2,
+   "value": 9838
+  },
+  {
+   "date": "2030-01-25",
+   "orders": 0,
+   "value": 0
+  },
+  {
+   "date": "2030-01-26",
+   "orders": 0,
+   "value": 0
+  },
+  {
+   "date": "2030-01-27",
+   "orders": 1,
+   "value": 4357
+  }
+ ],
+ "daraz": [
+  {
+   "date": "2030-01-01",
+   "orders": 2,
+   "value": 9134
+  },
+  {
+   "date": "2030-01-02",
+   "orders": 10,
+   "value": 35490
+  },
+  {
+   "date": "2030-01-03",
+   "orders": 14,
+   "value": 73136
+  },
+  {
+   "date": "2030-01-04",
+   "orders": 12,
+   "value": 62292
+  },
+  {
+   "date": "2030-01-05",
+   "orders": 11,
+   "value": 43516
+  },
+  {
+   "date": "2030-01-06",
+   "orders": 2,
+   "value": 10274
+  },
+  {
+   "date": "2030-01-07",
+   "orders": 2,
+   "value": 7802
+  },
+  {
+   "date": "2030-01-08",
+   "orders": 4,
+   "value": 17996
+  },
+  {
+   "date": "2030-01-09",
+   "orders": 1,
+   "value": 4735
+  },
+  {
+   "date": "2030-01-10",
+   "orders": 4,
+   "value": 15704
+  },
+  {
+   "date": "2030-01-11",
+   "orders": 0,
+   "value": 0
+  },
+  {
+   "date": "2030-01-12",
+   "orders": 12,
+   "value": 50124
+  },
+  {
+   "date": "2030-01-13",
+   "orders": 11,
+   "value": 46409
+  },
+  {
+   "date": "2030-01-14",
+   "orders": 1,
+   "value": 4345
+  },
+  {
+   "date": "2030-01-15",
+   "orders": 1,
+   "value": 5133
+  },
+  {
+   "date": "2030-01-16",
+   "orders": 0,
+   "value": 0
+  },
+  {
+   "date": "2030-01-17",
+   "orders": 5,
+   "value": 25210
+  },
+  {
+   "date": "2030-01-18",
+   "orders": 10,
+   "value": 36160
+  },
+  {
+   "date": "2030-01-19",
+   "orders": 7,
+   "value": 28924
+  },
+  {
+   "date": "2030-01-20",
+   "orders": 12,
+   "value": 47328
+  },
+  {
+   "date": "2030-01-21",
+   "orders": 6,
+   "value": 25146
+  },
+  {
+   "date": "2030-01-22",
+   "orders": 0,
+   "value": 0
+  },
+  {
+   "date": "2030-01-23",
+   "orders": 1,
+   "value": 5253
+  },
+  {
+   "date": "2030-01-24",
+   "orders": 3,
+   "value": 14712
+  },
+  {
+   "date": "2030-01-25",
+   "orders": 14,
+   "value": 69034
+  },
+  {
+   "date": "2030-01-26",
+   "orders": 3,
+   "value": 12738
+  },
+  {
+   "date": "2030-01-27",
+   "orders": 8,
+   "value": 34560
+  }
+ ],
+ "laam": [
+  {
+   "date": "2030-01-01",
+   "units": 6,
+   "value": 20082
+  },
+  {
+   "date": "2030-01-02",
+   "units": 42,
+   "value": 159096
+  },
+  {
+   "date": "2030-01-03",
+   "units": 61,
+   "value": 221125
+  },
+  {
+   "date": "2030-01-04",
+   "units": 71,
+   "value": 261493
+  },
+  {
+   "date": "2030-01-05",
+   "units": 73,
+   "value": 244258
+  },
+  {
+   "date": "2030-01-06",
+   "units": 50,
+   "value": 181900
+  },
+  {
+   "date": "2030-01-07",
+   "units": 33,
+   "value": 120879
+  },
+  {
+   "date": "2030-01-08",
+   "units": 22,
+   "value": 79112
+  },
+  {
+   "date": "2030-01-09",
+   "units": 7,
+   "value": 27251
+  },
+  {
+   "date": "2030-01-10",
+   "units": 66,
+   "value": 254694
+  },
+  {
+   "date": "2030-01-11",
+   "units": 53,
+   "value": 192867
+  },
+  {
+   "date": "2030-01-12",
+   "units": 27,
+   "value": 87534
+  },
+  {
+   "date": "2030-01-13",
+   "units": 19,
+   "value": 69388
+  },
+  {
+   "date": "2030-01-14",
+   "units": 3,
+   "value": 10335
+  },
+  {
+   "date": "2030-01-15",
+   "units": 14,
+   "value": 49518
+  },
+  {
+   "date": "2030-01-16",
+   "units": 30,
+   "value": 101850
+  },
+  {
+   "date": "2030-01-17",
+   "units": 61,
+   "value": 240279
+  },
+  {
+   "date": "2030-01-18",
+   "units": 1,
+   "value": 3805
+  },
+  {
+   "date": "2030-01-19",
+   "units": 33,
+   "value": 113751
+  },
+  {
+   "date": "2030-01-20",
+   "units": 55,
+   "value": 190245
+  },
+  {
+   "date": "2030-01-21",
+   "units": 11,
+   "value": 41624
+  },
+  {
+   "date": "2030-01-22",
+   "units": 4,
+   "value": 13836
+  },
+  {
+   "date": "2030-01-23",
+   "units": 40,
+   "value": 148360
+  },
+  {
+   "date": "2030-01-24",
+   "units": 74,
+   "value": 247456
+  },
+  {
+   "date": "2030-01-25",
+   "units": 7,
+   "value": 23429
+  },
+  {
+   "date": "2030-01-26",
+   "units": 48,
+   "value": 154032
+  },
+  {
+   "date": "2030-01-27",
+   "units": 16,
+   "value": 54480
+  }
+ ],
+ "printedLawn": {
+  "daily": [
+   {
+    "date": "2030-01-01",
+    "qty": 29,
+    "value": 80910
+   },
+   {
+    "date": "2030-01-02",
+    "qty": 36,
+    "value": 100440
+   },
+   {
+    "date": "2030-01-03",
+    "qty": 24,
+    "value": 66960
+   },
+   {
+    "date": "2030-01-04",
+    "qty": 10,
+    "value": 27900
+   },
+   {
+    "date": "2030-01-05",
+    "qty": 31,
+    "value": 86490
+   },
+   {
+    "date": "2030-01-06",
+    "qty": 9,
+    "value": 25110
+   },
+   {
+    "date": "2030-01-07",
+    "qty": 24,
+    "value": 66960
+   },
+   {
+    "date": "2030-01-08",
+    "qty": 5,
+    "value": 13950
+   },
+   {
+    "date": "2030-01-09",
+    "qty": 30,
+    "value": 83700
+   },
+   {
+    "date": "2030-01-10",
+    "qty": 16,
+    "value": 44640
+   },
+   {
+    "date": "2030-01-11",
+    "qty": 22,
+    "value": 61380
+   },
+   {
+    "date": "2030-01-12",
+    "qty": 12,
+    "value": 33480
+   },
+   {
+    "date": "2030-01-13",
+    "qty": 33,
+    "value": 92070
+   },
+   {
+    "date": "2030-01-14",
+    "qty": 4,
+    "value": 11160
+   },
+   {
+    "date": "2030-01-15",
+    "qty": 28,
+    "value": 78120
+   },
+   {
+    "date": "2030-01-16",
+    "qty": 8,
+    "value": 22320
+   },
+   {
+    "date": "2030-01-17",
+    "qty": 27,
+    "value": 75330
+   },
+   {
+    "date": "2030-01-18",
+    "qty": 8,
+    "value": 22320
+   },
+   {
+    "date": "2030-01-19",
+    "qty": 28,
+    "value": 78120
+   },
+   {
+    "date": "2030-01-20",
+    "qty": 7,
+    "value": 19530
+   },
+   {
+    "date": "2030-01-21",
+    "qty": 32,
+    "value": 89280
+   },
+   {
+    "date": "2030-01-22",
+    "qty": 10,
+    "value": 27900
+   },
+   {
+    "date": "2030-01-23",
+    "qty": 31,
+    "value": 86490
+   },
+   {
+    "date": "2030-01-24",
+    "qty": 25,
+    "value": 69750
+   },
+   {
+    "date": "2030-01-25",
+    "qty": 24,
+    "value": 66960
+   },
+   {
+    "date": "2030-01-26",
+    "qty": 2,
+    "value": 5580
+   },
+   {
+    "date": "2030-01-27",
+    "qty": 34,
+    "value": 94860
+   }
+  ],
+  "yesterday": [
+   {
+    "collection": "SAMPLE ROSE",
+    "qty": 12,
+    "value": 33480
+   },
+   {
+    "collection": "SAMPLE LILY",
+    "qty": 7,
+    "value": 26530
+   }
+  ]
+ },
+ "collections": [
+  {
+   "name": "SAMPLE ROSE",
+   "launched": "2030-01-01",
+   "price": 2790,
+   "designs": [
+    {
+     "code": "SMP-11",
+     "price": 2790,
+     "added": 288,
+     "available": 270,
+     "sold": 18,
+     "yesterday": 3
+    },
+    {
+     "code": "SMP-12",
+     "price": 2790,
+     "added": 363,
+     "available": 159,
+     "sold": 204,
+     "yesterday": 6
+    },
+    {
+     "code": "SMP-13",
+     "price": 2790,
+     "added": 238,
+     "available": 65,
+     "sold": 173,
+     "yesterday": 6
+    },
+    {
+     "code": "SMP-14",
+     "price": 2790,
+     "added": 347,
+     "available": 90,
+     "sold": 257,
+     "yesterday": 4
+    }
+   ]
+  },
+  {
+   "name": "SAMPLE LILY",
+   "launched": "2030-01-01",
+   "price": 3790,
+   "designs": [
+    {
+     "code": "SMP-21",
+     "price": 3790,
+     "added": 111,
+     "available": 39,
+     "sold": 72,
+     "yesterday": 5
+    },
+    {
+     "code": "SMP-22",
+     "price": 3790,
+     "added": 163,
+     "available": 120,
+     "sold": 43,
+     "yesterday": 2
+    },
+    {
+     "code": "SMP-23",
+     "price": 3790,
+     "added": 209,
+     "available": 44,
+     "sold": 165,
+     "yesterday": 3
+    },
+    {
+     "code": "SMP-24",
+     "price": 3790,
+     "added": 325,
+     "available": 97,
+     "sold": 228,
+     "yesterday": 3
+    }
+   ]
+  },
+  {
+   "name": "SAMPLE IRIS",
+   "launched": "2030-01-01",
+   "price": 4790,
+   "designs": [
+    {
+     "code": "SMP-31",
+     "price": 4790,
+     "added": 277,
+     "available": 237,
+     "sold": 40,
+     "yesterday": 4
+    },
+    {
+     "code": "SMP-32",
+     "price": 4790,
+     "added": 239,
+     "available": 195,
+     "sold": 44,
+     "yesterday": 6
+    },
+    {
+     "code": "SMP-33",
+     "price": 4790,
+     "added": 111,
+     "available": 111,
+     "sold": 0,
+     "yesterday": 3
+    },
+    {
+     "code": "SMP-34",
+     "price": 4790,
+     "added": 355,
+     "available": 320,
+     "sold": 35,
+     "yesterday": 3
+    }
+   ]
+  },
+  {
+   "name": "SAMPLE MINT",
+   "launched": "2030-01-01",
+   "price": 5790,
+   "designs": [
+    {
+     "code": "SMP-41",
+     "price": 5790,
+     "added": 256,
+     "available": 225,
+     "sold": 31,
+     "yesterday": 1
+    },
+    {
+     "code": "SMP-42",
+     "price": 5790,
+     "added": 290,
+     "available": 272,
+     "sold": 18,
+     "yesterday": 6
+    },
+    {
+     "code": "SMP-43",
+     "price": 5790,
+     "added": 211,
+     "available": 177,
+     "sold": 34,
+     "yesterday": 5
+    },
+    {
+     "code": "SMP-44",
+     "price": 5790,
+     "added": 270,
+     "available": 226,
+     "sold": 44,
+     "yesterday": 5
+    }
+   ]
+  },
+  {
+   "name": "SAMPLE PLUM",
+   "launched": "2030-01-01",
+   "price": 6790,
+   "designs": [
+    {
+     "code": "SMP-51",
+     "price": 6790,
+     "added": 170,
+     "available": 161,
+     "sold": 9,
+     "yesterday": 2
+    },
+    {
+     "code": "SMP-52",
+     "price": 6790,
+     "added": 383,
+     "available": 367,
+     "sold": 16,
+     "yesterday": 5
+    },
+    {
+     "code": "SMP-53",
+     "price": 6790,
+     "added": 157,
+     "available": 130,
+     "sold": 27,
+     "yesterday": 3
+    },
+    {
+     "code": "SMP-54",
+     "price": 6790,
+     "added": 392,
+     "available": 346,
+     "sold": 46,
+     "yesterday": 5
+    }
+   ]
+  }
+ ]
+}

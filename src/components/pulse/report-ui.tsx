@@ -1,0 +1,1061 @@
+// Basit's screens built on Rasheed's E-Commerce Sale Report (src/data/report.ts is the only data source).
+// Layers: tile or card -> side panel (ReportDetails) -> one day / one channel / one collection.
+import type { CSSProperties, ReactNode } from "react";
+import { ArrowUpRight } from "lucide-react";
+import { money } from "@/data/queries";
+import {
+  adsMonth,
+  channels,
+  collectionsView,
+  dayLabel,
+  designFlags,
+  longDay,
+  mixRows,
+  onlineRows,
+  reportAlerts,
+  stockView,
+  targetPace,
+  yesterday,
+  type ReportData,
+  reportQuery,
+} from "@/data/report";
+import { useQuery } from "@tanstack/react-query";
+import { useReport, useLayers } from "./hooks";
+import { Card } from "./visuals";
+import { Donut, DotStrip, Sparkline } from "./graphics";
+import { PanelFrame } from "./panel-frame";
+
+const n = (v: number | null | undefined) =>
+  v == null ? "–" : Math.round(v).toLocaleString("en-PK");
+const signed = (v: number) =>
+  `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(Math.round(v)).toLocaleString("en-PK")}`;
+const pct1 = (v: number | null) => (v == null ? "–" : `${v.toFixed(1)}%`);
+
+const launchedLabel = (d: string) =>
+  new Date(`${d.length === 7 ? `${d}-01` : d}T12:00:00`).toLocaleDateString("en", {
+    month: "short",
+    year: "numeric",
+  });
+export function SourceChip({ r }: { r: ReportData }) {
+  return (
+    <span className="src-chip">
+      {r.source} ·{" "}
+      {new Date(`${r.reportDate}T12:00:00`).toLocaleDateString("en", {
+        day: "numeric",
+        month: "short",
+      })}
+    </span>
+  );
+}
+export function Mini({
+  title,
+  value,
+  tone,
+}: {
+  title: string;
+  value: ReactNode;
+  tone?: "bad" | "good" | undefined;
+}) {
+  return (
+    <div className="mini-stat">
+      <small>{title}</small>
+      <div className={`editorial ${tone ?? ""}`}>{value}</div>
+    </div>
+  );
+}
+
+/** bars, one per item; each bar is a full-height button so it is easy to tap */
+function Bars({
+  values,
+  labels,
+  format,
+  onPick,
+  highlight,
+}: {
+  values: number[];
+  labels: string[];
+  format: (v: number) => string;
+  onPick?: ((i: number) => void) | undefined;
+  highlight?: number | undefined;
+}) {
+  const max = Math.max(...values, 1);
+  return (
+    <div className="rbars" role="group" aria-label="Daily bars">
+      {values.map((v, i) => (
+        <button
+          type="button"
+          key={labels[i] ?? i}
+          className={`rbar ${i === highlight ? "hi" : ""}`}
+          style={{ "--h": `${Math.max(2, (v / max) * 100)}%`, "--i": i } as CSSProperties}
+          title={`${labels[i]} · ${format(v)}`}
+          aria-label={`${labels[i]}: ${format(v)}`}
+          onClick={() => onPick?.(i)}
+        >
+          <i />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function PaceCard() {
+  const { data: r } = useReport();
+  const { open } = useLayers();
+  const t = targetPace(r);
+  const daysLeft = Math.round(t.remaining / t.remainingPerDay);
+  const left = Math.max(0, t.monthly - t.achieved);
+  return (
+    <Card
+      title="Month target"
+      tone="rose"
+      meta={`${r.daily.length} of ${r.daily.length + daysLeft} days`}
+      onClick={() => open("r-target")}
+      className="pace-card"
+    >
+      <div className="pace-grid">
+        <Donut
+          size={164}
+          stroke={18}
+          center={`${t.achievedPct}%`}
+          sub="sold"
+          parts={[
+            { value: t.achieved, color: "var(--section)", label: "Sold" },
+            { value: left, color: "rgba(35,31,32,.1)", label: "Left" },
+          ]}
+        />
+        <div className="pace-lines">
+          <p className="pace-big editorial">{money(t.achieved)}</p>
+          <small>
+            {n(t.achieved)} of {n(t.monthly)} target
+          </small>
+          <div className="pace-need">
+            <span>
+              Needs <strong className="bad">{money(t.remainingPerDay)}</strong> a day
+            </span>
+            <span>
+              Doing <strong>{money(t.avgPerDay)}</strong> a day
+            </span>
+          </div>
+          <div
+            className="forecast"
+            role="img"
+            aria-label={`Forecast ${money(t.forecast)} of ${money(t.monthly)}`}
+          >
+            <span className="forecast-fill" style={{ width: `${t.achievedPct}%` }} />
+            <i className="forecast-mark" style={{ left: `${Math.min(100, t.forecastPct)}%` }} />
+            <b className="forecast-goal" />
+          </div>
+          <small className="forecast-label">
+            Forecast {money(t.forecast)} ·{" "}
+            <strong className="bad">{money(Math.abs(t.forecastGap))} short</strong>
+          </small>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+function YesterdayCard() {
+  const { data: r } = useReport();
+  const { open } = useLayers();
+  const y = yesterday(r);
+  const mix = r.mixYesterday;
+  const stitched = mix["Stitched"] ?? 0;
+  const unstitched = mix["Unstitched"] ?? 0;
+  const per100 = (v: number) => Math.round((v / y.suits) * 100);
+  const u = per100(unstitched);
+  const s = per100(stitched);
+  return (
+    <Card
+      title="Yesterday"
+      tone="emerald"
+      meta={dayLabel(y.date)}
+      onClick={() => open("r-days", y.date)}
+      className="yesterday-card"
+    >
+      <div className="yday-top">
+        <div>
+          <p className="editorial yday-big">{n(y.suits)}</p>
+          <small>suits sold</small>
+        </div>
+        <div>
+          <p className="editorial yday-big">{money(y.value)}</p>
+          <small className={y.vsWeekPct < 0 ? "bad" : "good"}>
+            {y.vsWeekPct < 0 ? "▼" : "▲"} {Math.abs(y.vsWeekPct)}% vs last 7 days
+          </small>
+        </div>
+      </div>
+      <DotStrip
+        max={100}
+        groups={[
+          { n: u, color: "var(--section)", label: "unstitched" },
+          { n: s, color: "var(--saffron)", label: "stitched" },
+          { n: Math.max(0, 100 - u - s), color: "var(--plum)", label: "other" },
+        ]}
+      />
+      <p className="yday-foot">
+        <strong>{y.onSalePct}%</strong> sold on sale · per 100 suits
+      </p>
+    </Card>
+  );
+}
+
+function ChannelWheel({ onPick }: { onPick: (platform: string) => void }) {
+  const { data: r } = useReport();
+  const c = channels(r);
+  const spots = [
+    { x: 2, y: 4 },
+    { x: 238, y: 4 },
+    { x: 2, y: 152 },
+    { x: 238, y: 152 },
+  ];
+  return (
+    <svg className="wheel" viewBox="0 0 340 236" role="group" aria-label="Sales by channel">
+      {c.rows.map((p, i) => {
+        const s = spots[i] ?? spots[0]!;
+        return (
+          <line
+            key={p.platform}
+            className="wheel-spoke"
+            x1="170"
+            y1="118"
+            x2={s.x + 50}
+            y2={s.y + 40}
+          />
+        );
+      })}
+      <circle className="wheel-hub" cx="170" cy="118" r="46" />
+      <text x="170" y="116" textAnchor="middle" className="wheel-hub-num">
+        {n(c.orders)}
+      </text>
+      <text x="170" y="132" textAnchor="middle" className="wheel-hub-sub">
+        orders
+      </text>
+      <text x="170" y="147" textAnchor="middle" className="wheel-hub-sub">
+        {money(c.value)}
+      </text>
+      {c.rows.map((p, i) => {
+        const s = spots[i] ?? spots[0]!;
+        return (
+          <g
+            key={p.platform}
+            role="button"
+            tabIndex={0}
+            className="wheel-node"
+            aria-label={`${p.platform}: ${money(p.value)}`}
+            onClick={() => onPick(p.platform)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") onPick(p.platform);
+            }}
+          >
+            <rect x={s.x} y={s.y} width="100" height="80" rx="14" />
+            <text x={s.x + 50} y={s.y + 24} textAnchor="middle" className="wheel-name">
+              {p.platform.replace(" (units)", "")}
+            </text>
+            <text x={s.x + 50} y={s.y + 46} textAnchor="middle" className="wheel-val">
+              {money(p.value)}
+            </text>
+            <text x={s.x + 50} y={s.y + 65} textAnchor="middle" className="wheel-sub">
+              {n(p.orders)} {p.platform.startsWith("LAAM") ? "units" : "orders"}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+export function ReportToday() {
+  const { data: r } = useReport();
+  const { open, prefetch } = useLayers();
+  const lastDate = r.daily[r.daily.length - 1]?.date;
+  return (
+    <div className="dashboard-main report-today" onPointerEnter={prefetch} onTouchStart={prefetch}>
+      <div className="report-source">
+        <SourceChip r={r} />
+      </div>
+      <div className="report-grid">
+        <PaceCard />
+        <YesterdayCard />
+        <Card
+          title={`Sales, ${r.daily.length} days`}
+          tone="rose"
+          meta="Rs lakh a day · tap a day"
+          className="days-card"
+        >
+          <Bars
+            values={r.daily.map((d) => d.value)}
+            labels={r.daily.map((d) => dayLabel(d.date))}
+            format={(v) => money(v)}
+            highlight={r.daily.length - 1}
+            onPick={(i) => open("r-days", r.daily[i]?.date)}
+          />
+          <div className="rbars-foot">
+            <span>1 Nov</span>
+            <button type="button" className="link-btn" onClick={() => open("r-days", lastDate)}>
+              all days <ArrowUpRight size={12} />
+            </button>
+            <span>{dayLabel(lastDate ?? r.reportDate)}</span>
+          </div>
+        </Card>
+        <Card
+          title="Where orders come from"
+          tone="emerald"
+          meta="November so far"
+          className="wheel-card"
+        >
+          <ChannelWheel onPick={(p) => open("r-channels", p)} />
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+export function ReportSales() {
+  const { data: r } = useReport();
+  const { open } = useLayers();
+  const ch = channels(r);
+  const ads = adsMonth(r);
+  const y = yesterday(r);
+  const mix = mixRows(r);
+  const mixMax = Math.max(...mix.map((m) => Math.max(m.yesterdayPct, m.monthPct)), 1);
+  return (
+    <>
+      <div className="section-metrics">
+        <Mini title="November sales, Rs" value={n(r.target.achieved)} />
+        <Mini title="Suits sold" value={n(r.target.units)} />
+        <Mini title="Yesterday" value={money(y.value)} />
+      </div>
+      <Card
+        title="Every day"
+        tone="rose"
+        meta="Rs lakh · suits underneath"
+        onClick={() => open("r-days")}
+      >
+        <Bars
+          values={r.daily.map((d) => d.value)}
+          labels={r.daily.map((d) => dayLabel(d.date))}
+          format={(v) => money(v)}
+          highlight={r.daily.length - 1}
+          onPick={(i) => open("r-days", r.daily[i]?.date)}
+        />
+        <Sparkline
+          points={r.daily.map((d) => ({ day: d.date, value: d.suits }))}
+          color="var(--emerald)"
+          height={48}
+          format={(v) => `${Math.round(v)} suits`}
+        />
+      </Card>
+      <Card title="What sold" tone="saffron" meta="share of suits · yesterday vs the month">
+        <div className="mix-list">
+          {mix.map((m) => (
+            <div className="mix-row" key={m.type}>
+              <span>{m.type}</span>
+              <div className="mix-bars">
+                <i className="y" style={{ width: `${(m.yesterdayPct / mixMax) * 100}%` }} />
+                <i className="m" style={{ width: `${(m.monthPct / mixMax) * 100}%` }} />
+              </div>
+              <strong>
+                {m.yesterdayPct.toFixed(0)}% <small>/ {m.monthPct.toFixed(1)}%</small>
+              </strong>
+            </div>
+          ))}
+          <p className="ads-legend">
+            <span>
+              <i className="mix-key y" /> yesterday
+            </span>
+            <span>
+              <i className="mix-key m" /> month
+            </span>
+          </p>
+        </div>
+      </Card>
+      <div className="two-up">
+        <Card title="Sold on sale" tone="rose" meta="month vs yesterday">
+          <div className="donut-pair">
+            <Donut
+              size={110}
+              stroke={14}
+              center={`${Math.round((r.mixSplit.month.onSale / (r.mixSplit.month.onSale + r.mixSplit.month.fullPrice)) * 100)}%`}
+              sub="month"
+              parts={[
+                { value: r.mixSplit.month.onSale, color: "var(--section)", label: "On sale" },
+                {
+                  value: r.mixSplit.month.fullPrice,
+                  color: "rgba(35,31,32,.14)",
+                  label: "Full price",
+                },
+              ]}
+            />
+            <Donut
+              size={110}
+              stroke={14}
+              center={`${y.onSalePct}%`}
+              sub="yesterday"
+              parts={[
+                { value: r.mixSplit.yesterday.onSale, color: "var(--section)", label: "On sale" },
+                {
+                  value: r.mixSplit.yesterday.fullPrice,
+                  color: "rgba(35,31,32,.14)",
+                  label: "Full price",
+                },
+              ]}
+            />
+          </div>
+        </Card>
+        <Card title="Returned" tone="emerald" meta="GTech, November">
+          <p className="editorial yday-big">{money(ads.gtechReturn)}</p>
+          <small className="bad">
+            {ads.returnPct.toFixed(1)}% of {money(ads.gtechSale)} sold
+          </small>
+          <div className="return-donut">
+            <Donut
+              size={96}
+              stroke={13}
+              center={`${Math.round(ads.returnPct)}%`}
+              sub="back"
+              parts={[
+                { value: ads.gtechReturn, color: "var(--bad-ink)", label: "Returned" },
+                {
+                  value: Math.max(0, ads.gtechSale - ads.gtechReturn),
+                  color: "var(--section)",
+                  label: "Kept",
+                },
+              ]}
+            />
+          </div>
+        </Card>
+      </div>
+      <Card
+        title="Channels"
+        tone="emerald"
+        meta={`${n(ch.orders)} orders · ${money(ch.value, true)} · tap for every day`}
+      >
+        <div className="channel-cards">
+          {ch.rows.map((p) => (
+            <button
+              type="button"
+              className="channel-card"
+              key={p.platform}
+              onClick={() => open("r-channels", p.platform)}
+            >
+              <span>{p.platform.replace(" (units)", "")}</span>
+              <strong className="editorial">{money(p.value)}</strong>
+              <small>
+                {n(p.orders)} {p.platform.startsWith("LAAM") ? "units" : "orders"}
+              </small>
+              <MiniBars values={p.series} />
+            </button>
+          ))}
+        </div>
+      </Card>
+    </>
+  );
+}
+function MiniBars({ values }: { values: number[] }) {
+  const max = Math.max(...values, 1);
+  return (
+    <span className="mini-bars" aria-hidden="true">
+      {values.map((v, i) => (
+        <i key={i} style={{ "--h": `${Math.max(3, (v / max) * 100)}%` } as CSSProperties} />
+      ))}
+    </span>
+  );
+}
+
+/** Extra ad numbers from Rasheed's spending report, shown above Basit's existing ads screen. */
+export function ReportAdsTop() {
+  const { data: r } = useReport();
+  const a = adsMonth(r);
+  return (
+    <>
+      <div className="section-metrics">
+        <Mini title="Ad spend" value={money(a.spend)} />
+        <Mini title="Cost of sales" value={`${a.costPct.toFixed(0)}%`} />
+        <Mini title="Per order" value={`Rs ${n(a.cpo)}`} />
+      </div>
+      <div className="section-metrics">
+        <Mini title="Conversion" value={`${a.crPct.toFixed(2)}%`} />
+        <Mini title="Visitors" value={`${(a.traffic / 1000).toFixed(0)}k`} />
+        <Mini title="Return on spend" value={`${a.roi.toFixed(1)}×`} />
+      </div>
+      <div className="section-metrics">
+        <Mini title="Average order" value={`Rs ${n(a.aov)}`} />
+        <Mini title="Suits per order" value={a.upt.toFixed(2)} />
+        <Mini title="Price per suit" value={`Rs ${n(a.asp)}`} />
+      </div>
+    </>
+  );
+}
+export function adsDays(r: ReportData, target: number) {
+  return {
+    target,
+    perDay: onlineRows(r).map((x) => ({
+      day: x.date,
+      costPct: x.costPct == null ? null : Math.round(x.costPct * 10) / 10,
+      spend: x.spend,
+      net: x.finalNet,
+    })),
+  };
+}
+
+export function ReportCollections() {
+  const { data: r } = useReport();
+  const { open } = useLayers();
+  const cols = collectionsView(r);
+  const flagged = cols.flatMap((c) =>
+    c.designs.filter((d) => designFlags(d, c.ageDays).includes("sells out soon")),
+  );
+  const pl = r.printedLawn;
+  return (
+    <>
+      <div className="section-metrics">
+        <Mini title="Collections" value={String(cols.length)} />
+        <Mini title="Sold yesterday" value={n(cols.reduce((s, c) => s + c.yesterday, 0))} />
+        <Mini
+          title="Selling out"
+          value={String(flagged.length)}
+          tone={flagged.length ? "bad" : undefined}
+        />
+      </div>
+      <div className="col-grid">
+        {cols.map((c) => (
+          <button
+            type="button"
+            key={c.name}
+            className="col-card glass-card saffron interactive-card"
+            onClick={() => open("r-collections", c.name)}
+          >
+            <Donut
+              size={84}
+              stroke={11}
+              center={`${c.soldPct}%`}
+              parts={[
+                { value: c.sold, color: "var(--section)", label: "Sold" },
+                {
+                  value: Math.max(0, c.added - c.sold),
+                  color: "rgba(35,31,32,.12)",
+                  label: "Left",
+                },
+              ]}
+            />
+            <span className="col-text">
+              <strong>{c.name}</strong>
+              <small>
+                {n(c.sold)} of {n(c.added)} sold
+              </small>
+              <small>
+                Rs {n(c.price)} · {launchedLabel(c.launched)}
+              </small>
+              <span className="flag-chips">
+                {c.yesterday > 0 && <em className="good-chip">+{c.yesterday} yesterday</em>}
+                {c.slow && <em className="warn-chip">slow</em>}
+              </span>
+            </span>
+          </button>
+        ))}
+      </div>
+      <Card
+        title="Printed lawn"
+        tone="saffron"
+        meta={`${n(pl.daily.reduce((s, d) => s + d.qty, 0))} suits in November`}
+      >
+        <Bars
+          values={pl.daily.map((d) => d.qty)}
+          labels={pl.daily.map((d) => dayLabel(d.date))}
+          format={(v) => `${v} suits`}
+          highlight={pl.daily.length - 1}
+        />
+        <p className="rbars-title">Printed lawn yesterday, by collection</p>
+        <div>
+          {pl.yesterday.map((c) => (
+            <div className="bar-list-row" key={c.collection}>
+              <span>{c.collection}</span>
+              <div className="bar-list-track">
+                <span
+                  style={{
+                    width: `${(c.qty / Math.max(...pl.yesterday.map((x) => x.qty))) * 100}%`,
+                  }}
+                />
+              </div>
+              <strong>{c.qty}</strong>
+            </div>
+          ))}
+        </div>
+      </Card>
+    </>
+  );
+}
+
+export function ReportStock() {
+  const { data: r } = useReport();
+  const { open } = useLayers();
+  const s = stockView(r);
+  const maxType = Math.max(...s.types.map((t) => t.afterDiscount), 1);
+  const maxCat = Math.max(...s.categories.map((c) => c.qty), 1);
+  return (
+    <>
+      <div
+        className="stock-alert"
+        role="button"
+        tabIndex={0}
+        onClick={() => open("r-stock")}
+        onKeyDown={(e) => e.key === "Enter" && open("r-stock")}
+      >
+        <strong className="editorial">{n(Math.abs(s.totals.diff))}</strong>
+        <span>pieces: GTech and the website are not the same</span>
+        <ArrowUpRight size={16} />
+      </div>
+      <div className="section-metrics">
+        <Mini title="Pieces" value={n(s.totals.qty)} />
+        <Mini title="Retail value" value={money(s.totals.retail)} />
+        <Mini title="After discount" value={money(s.totals.afterDiscount)} />
+      </div>
+      <Card
+        title="Stock by type"
+        tone="plum"
+        meta="after-discount value · change since yesterday"
+        onClick={() => open("r-stock")}
+      >
+        {s.types.map((t) => (
+          <div className="stock-row" key={t.type}>
+            <span>{t.type}</span>
+            <div className="bar-list-track">
+              <span style={{ width: `${(t.afterDiscount / maxType) * 100}%` }} />
+            </div>
+            <strong>{money(t.afterDiscount)}</strong>
+            <em className={t.qtyChange < 0 ? "bad" : t.qtyChange > 0 ? "good" : ""}>
+              {t.qtyChange ? signed(t.qtyChange) : "–"}
+            </em>
+          </div>
+        ))}
+      </Card>
+      <Card
+        title="Live on the website"
+        tone="plum"
+        meta="pieces in stock · the dot is what is live"
+      >
+        {s.categories.map((c) => (
+          <div className="stock-row cat" key={c.category}>
+            <span>{c.category.toLowerCase()}</span>
+            <div className="bar-list-track">
+              <span style={{ width: `${(c.qty / maxCat) * 100}%` }} />
+              <i className="live-dot" style={{ left: `${(c.liveOnWebsite / maxCat) * 100}%` }} />
+            </div>
+            <strong>{n(c.qty)}</strong>
+            <em>{n(c.liveOnWebsite)} live</em>
+          </div>
+        ))}
+      </Card>
+      <Card
+        title="Where the stock sits"
+        tone="plum"
+        meta="website stock vs GTech"
+        onClick={() => open("r-stock")}
+      >
+        <LocationRows />
+      </Card>
+    </>
+  );
+}
+function LocationRows() {
+  const { data: r } = useReport();
+  const s = stockView(r);
+  return (
+    <div className="loc-list">
+      {s.locations.map((l) => (
+        <div className="loc-row" key={l.location}>
+          <span>{l.location.replace("Outlet - ", "")}</span>
+          <strong>{n(l.qty)}</strong>
+          <small>GTech {n(l.gtechQty)}</small>
+          <em className="bad">{signed(l.diff)}</em>
+        </div>
+      ))}
+      <div className="loc-row total">
+        <span>Total</span>
+        <strong>{n(s.totals.qty)}</strong>
+        <small>GTech {n(s.totals.gtechQty)}</small>
+        <em className="bad">{signed(s.totals.diff)}</em>
+      </div>
+    </div>
+  );
+}
+
+export function RailChannels({ precise = false }: { precise?: boolean }) {
+  const { data: r } = useReport();
+  const { open } = useLayers();
+  const c = channels(r);
+  const max = Math.max(...c.rows.map((p) => p.value), 1);
+  return (
+    <div className="rail-channels">
+      {c.rows.map((p) => (
+        <button
+          type="button"
+          className="rail-channel"
+          key={p.platform}
+          onClick={() => open("r-channels", p.platform)}
+        >
+          <span>{p.platform.replace(" (units)", "")}</span>
+          <div className="bar-list-track">
+            <span style={{ width: `${(p.value / max) * 100}%` }} />
+          </div>
+          <strong>{money(p.value, precise)}</strong>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* ---------- the side panel (layers 2 and 3) ---------- */
+function DaysTable({ r, onPick }: { r: ReportData; onPick: (date: string) => void }) {
+  const rows = onlineRows(r);
+  return (
+    <table className="report-table">
+      <thead>
+        <tr>
+          <th>Day</th>
+          <th>Suits</th>
+          <th>Sales</th>
+          <th>Ad cost</th>
+        </tr>
+      </thead>
+      <tbody>
+        {r.daily.map((d, i) => (
+          <tr
+            key={d.date}
+            tabIndex={0}
+            onClick={() => onPick(d.date)}
+            onKeyDown={(e) => e.key === "Enter" && onPick(d.date)}
+          >
+            <td>{dayLabel(d.date)}</td>
+            <td>{n(d.suits)}</td>
+            <td>{money(d.value)}</td>
+            <td>{pct1(rows[i]?.costPct ?? null)}</td>
+          </tr>
+        ))}
+        <tr className="total">
+          <td>Total</td>
+          <td>{n(r.target.units)}</td>
+          <td>{money(r.target.achieved)}</td>
+          <td>{pct1(adsMonth(r).costPct)}</td>
+        </tr>
+      </tbody>
+    </table>
+  );
+}
+
+function DayBody({ r, date }: { r: ReportData; date: string }) {
+  const i = r.daily.findIndex((d) => d.date === date);
+  const o = onlineRows(r)[i];
+  const d = r.daily[i];
+  if (!o || !d) return <p className="spark-empty">No numbers for this day.</p>;
+  const sana = r.sanaullah[i];
+  const daraz = r.daraz[i];
+  const laam = r.laam[i];
+  return (
+    <>
+      <div className="section-metrics">
+        <Mini title="Suits" value={n(d.suits)} />
+        <Mini title="Orders" value={n(o.orders)} />
+        <Mini title="Net sale" value={money(o.net)} />
+      </div>
+      <div className="section-metrics">
+        <Mini title="Ad spend" value={money(o.spend)} />
+        <Mini title="Cost of sales" value={pct1(o.costPct)} />
+        <Mini title="Per order" value={`Rs ${n(o.cpo)}`} />
+      </div>
+      <div className="section-metrics">
+        <Mini title="Visitors" value={n(o.traffic)} />
+        <Mini title="Conversion" value={o.crPct == null ? "–" : `${o.crPct.toFixed(2)}%`} />
+        <Mini title="Average order" value={`Rs ${n(o.aov)}`} />
+      </div>
+      <h3 className="panel-h">GTech</h3>
+      <div className="section-metrics">
+        <Mini title="Sold" value={o.gtechSale == null ? "not entered" : money(o.gtechSale)} />
+        <Mini
+          title="Returned"
+          value={o.gtechReturn == null ? "–" : money(o.gtechReturn)}
+          tone={o.returnPct != null && o.returnPct > 25 ? "bad" : undefined}
+        />
+        <Mini title="Return rate" value={pct1(o.returnPct)} />
+      </div>
+      <h3 className="panel-h">Marketplaces this day</h3>
+      <div className="section-metrics">
+        <Mini
+          title="Sanaullah"
+          value={sana && sana.orders ? `${sana.orders} · ${money(sana.value)}` : "none"}
+        />
+        <Mini
+          title="Daraz"
+          value={daraz && daraz.orders ? `${daraz.orders} · ${money(daraz.value)}` : "none"}
+        />
+        <Mini title="LAAM" value={laam ? `${laam.units} units · ${money(laam.value)}` : "none"} />
+      </div>
+    </>
+  );
+}
+
+function ChannelBody({ r, platform }: { r: ReportData; platform: string }) {
+  const c = channels(r);
+  const p = c.rows.find((x) => x.platform === platform);
+  if (!p) return null;
+  const rows: { date: string; a: number; b: number }[] =
+    platform === "Online"
+      ? onlineRows(r).map((x) => ({ date: x.date, a: x.orders, b: x.finalNet }))
+      : platform === "Sanaullah"
+        ? r.sanaullah.map((x) => ({ date: x.date, a: x.orders, b: x.value }))
+        : platform === "Daraz"
+          ? r.daraz.map((x) => ({ date: x.date, a: x.orders, b: x.value }))
+          : r.laam.map((x) => ({ date: x.date, a: x.units, b: x.value }));
+  const spend = p.spend ?? Math.round(p.value * (p.spendPct / 100));
+  return (
+    <>
+      <div className="section-metrics">
+        <Mini title={p.platform.startsWith("LAAM") ? "Units" : "Orders"} value={n(p.orders)} />
+        <Mini title="Sales" value={money(p.value)} />
+        <Mini title="Ad spend" value={`${money(spend)} · ${p.spendPct}%`} />
+      </div>
+      {p.spend == null && (
+        <p className="panel-note">
+          LAAM’s spend is blank in Rasheed’s summary; this is {p.spendPct}% of sales, his own rate.
+        </p>
+      )}
+      <Bars
+        values={rows.map((x) => x.b)}
+        labels={rows.map((x) => dayLabel(x.date))}
+        format={(v) => money(v)}
+      />
+      <table className="report-table">
+        <thead>
+          <tr>
+            <th>Day</th>
+            <th>{p.platform.startsWith("LAAM") ? "Units" : "Orders"}</th>
+            <th>Sales</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((x) => (
+            <tr key={x.date}>
+              <td>{dayLabel(x.date)}</td>
+              <td>{x.a ? n(x.a) : "–"}</td>
+              <td>{x.b ? money(x.b) : "–"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  );
+}
+
+function CollectionBody({ r, name }: { r: ReportData; name: string }) {
+  const c = collectionsView(r).find((x) => x.name === name);
+  if (!c) return null;
+  const state = (d: (typeof c.designs)[number]) => designFlags(d, c.ageDays);
+  const soldOut = c.designs.filter((d) => d.added > 0 && d.available === 0).length;
+  const notLive = c.designs.filter((d) => d.added === 0).length;
+  const soon = c.designs.filter((d) => state(d).includes("sells out soon")).length;
+  const rest = c.designs.length - soldOut - notLive - soon;
+  return (
+    <>
+      <div className="section-metrics">
+        <Mini title="Sold" value={`${n(c.sold)} of ${n(c.added)}`} />
+        <Mini title="Sales" value={money(c.value)} />
+        <Mini title="Yesterday" value={String(c.yesterday)} />
+      </div>
+      <DotStrip
+        groups={[
+          { n: soldOut, color: "var(--saffron)", label: "sold out" },
+          { n: soon, color: "var(--bad-ink)", label: "selling out" },
+          { n: Math.max(0, rest), color: "var(--emerald)", label: "in stock" },
+          { n: notLive, color: "rgba(35,31,32,.25)", label: "not live" },
+        ]}
+      />
+      <table className="report-table design-table">
+        <thead>
+          <tr>
+            <th>Design</th>
+            <th>Sold</th>
+            <th>Left</th>
+            <th>Yday</th>
+          </tr>
+        </thead>
+        <tbody>
+          {c.designs.map((d) => {
+            const f = state(d);
+            const sell = d.added ? Math.round((d.sold / d.added) * 100) : null;
+            return (
+              <tr key={d.code}>
+                <td>
+                  {d.code}
+                  {f.map((x) => (
+                    <em className={x === "sells out soon" ? "warn-chip" : "mute-chip"} key={x}>
+                      {x}
+                    </em>
+                  ))}
+                  {sell != null && sell > 100 && <em className="mute-chip">sheet error</em>}
+                </td>
+                <td>{d.added ? `${d.sold} (${sell}%)` : "–"}</td>
+                <td>{d.added ? n(d.available) : "–"}</td>
+                <td>{d.yesterday || "–"}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </>
+  );
+}
+
+function CollectionsList({ r, onPick }: { r: ReportData; onPick: (name: string) => void }) {
+  return (
+    <table className="report-table">
+      <thead>
+        <tr>
+          <th>Collection</th>
+          <th>Sold</th>
+          <th>Yday</th>
+        </tr>
+      </thead>
+      <tbody>
+        {collectionsView(r).map((c) => (
+          <tr
+            key={c.name}
+            tabIndex={0}
+            onClick={() => onPick(c.name)}
+            onKeyDown={(e) => e.key === "Enter" && onPick(c.name)}
+          >
+            <td>
+              {c.name}
+              {c.slow && <em className="warn-chip">slow</em>}
+            </td>
+            <td>{c.soldPct}%</td>
+            <td>{c.yesterday || "–"}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+const CRUMBS: Record<string, string> = {
+  "r-target": "Month target",
+  "r-days": "Days",
+  "r-channels": "Channels",
+  "r-collections": "Collections",
+  "r-stock": "Stock",
+  alerts: "Needs attention",
+};
+export function ReportDetails() {
+  const { data: r } = useQuery(reportQuery);
+  const { search, update, open } = useLayers();
+  const panel = search.panel;
+  const row = search.row;
+  if (!panel || !(panel.startsWith("r-") || panel === "alerts")) return null;
+  if (!r) return null;
+  const back = () => {
+    const { row: _row, q: _q, ...rest } = search;
+    update(rest);
+  };
+  const t = targetPace(r);
+  let title = "";
+  let tone = "rose";
+  let body: ReactNode = null;
+  if (panel === "r-target" || panel === "r-days") {
+    tone = "rose";
+    title = row ? longDay(row) : `${money(t.achieved)} of ${money(t.monthly)}`;
+    body = row ? (
+      <DayBody r={r} date={row} />
+    ) : (
+      <>
+        <div className="section-metrics">
+          <Mini title="Needs a day" value={money(t.remainingPerDay)} tone="bad" />
+          <Mini title="Doing a day" value={money(t.avgPerDay)} />
+          <Mini title="Forecast" value={money(t.forecast)} />
+        </div>
+        <DaysTable r={r} onPick={(d) => open("r-days", d)} />
+      </>
+    );
+  } else if (panel === "r-channels") {
+    tone = "emerald";
+    title = row ?? "Channels";
+    body = row ? (
+      <ChannelBody r={r} platform={row} />
+    ) : (
+      <div className="rail-channels">
+        <RailChannels precise />
+      </div>
+    );
+  } else if (panel === "r-collections") {
+    tone = "saffron";
+    title = row ?? "Collections";
+    body = row ? (
+      <CollectionBody r={r} name={row} />
+    ) : (
+      <CollectionsList r={r} onPick={(c) => open("r-collections", c)} />
+    );
+  } else if (panel === "r-stock") {
+    tone = "plum";
+    title = "Stock, GTech and website";
+    body = (
+      <>
+        <LocationRows />
+        <h3 className="panel-h">By category</h3>
+        <table className="report-table">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Pieces</th>
+              <th>Live</th>
+            </tr>
+          </thead>
+          <tbody>
+            {r.stockByCategory.map((c) => (
+              <tr key={c.category}>
+                <td>{c.category.toLowerCase()}</td>
+                <td>{n(c.qty)}</td>
+                <td>{n(c.liveOnWebsite)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </>
+    );
+  } else if (panel === "alerts") {
+    title = "Needs attention";
+    body = (
+      <div>
+        {reportAlerts(r).map((a) => (
+          <div
+            role="button"
+            tabIndex={0}
+            className="alert-item"
+            key={a.id}
+            onClick={() => open(a.card)}
+            onKeyDown={(e) => e.key === "Enter" && open(a.card)}
+          >
+            <span className={`alert-icon ${a.severity === "red" ? "red" : ""}`}>!</span>
+            <div className="alert-text">
+              {a.title}
+              <small>{a.body}</small>
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  } else return null;
+  return (
+    <PanelFrame
+      panel={panel}
+      row={row}
+      title={title}
+      tone={tone}
+      root="Today"
+      subtitle={`${r.source} · ${r.reportDate}`}
+      source="REPORT · 27 NOV"
+      crumb={CRUMBS[panel] ?? panel}
+      onBack={back}
+    >
+      {body}
+    </PanelFrame>
+  );
+}

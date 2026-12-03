@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import * as api from "./api";
+import * as owner from "./owner";
 export const pulseQuery = queryOptions({
   queryKey: ["pulse", "sample-v1"],
   staleTime: 300_000,
@@ -59,6 +60,31 @@ export const pulseQuery = queryOptions({
   },
 });
 
+/** Ahmed's data (his own login only): the STL server's /api/pulse + alerts + settings + the 30-day trends. */
+export const ownerQuery = queryOptions({
+  queryKey: ["owner", "sample-v1"],
+  staleTime: 300_000,
+  gcTime: 86_400_000,
+  networkMode: "always",
+  queryFn: async () => {
+    const [pulse, alerts, settings, ...trends] = await Promise.all([
+      owner.getPulse(),
+      owner.getOwnerAlerts(),
+      owner.getOwnerSettings(),
+      ...owner.TREND_KEYS.map((k) => owner.getTrend(k)),
+    ]);
+    return {
+      pulse,
+      alerts,
+      settings,
+      trends: Object.fromEntries(owner.TREND_KEYS.map((k, i) => [k, trends[i]])) as Record<
+        owner.TrendKey,
+        owner.TrendPoint[]
+      >,
+    };
+  },
+});
+
 export type PulseSearch = { panel?: string; by?: string; row?: string; q?: string };
 export function validatePulseSearch(raw: Record<string, unknown>): PulseSearch {
   const result: PulseSearch = {};
@@ -66,16 +92,19 @@ export function validatePulseSearch(raw: Record<string, unknown>): PulseSearch {
     if (typeof raw[key] === "string") result[key] = raw[key];
   return result;
 }
-export const money = (n: number | null, precise = false) =>
-  n === null
-    ? "not connected"
-    : precise
-      ? `Rs ${n.toLocaleString("en-PK")}`
-      : Math.abs(n) >= 10_000_000
-        ? `Rs ${(n / 10_000_000).toFixed(1)} crore`
-        : Math.abs(n) >= 100_000
-          ? `Rs ${(n / 100_000).toFixed(1)} lakh`
-          : `Rs ${n.toLocaleString("en-PK")}`;
+/** Money for screens. null = "not connected" (never 0). Negative values keep a true minus sign: "Rs −3,283". */
+export const money = (n: number | null, precise = false) => {
+  if (n === null) return "not connected";
+  const sign = n < 0 ? "−" : "";
+  const v = Math.abs(n);
+  if (precise) return `${sign}Rs ${v.toLocaleString("en-PK")}`;
+  if (v >= 10_000_000) return `${sign}Rs ${(v / 10_000_000).toFixed(1)} crore`;
+  if (v >= 100_000) return `${sign}Rs ${(v / 100_000).toFixed(1)} lakh`;
+  return `${sign}Rs ${v.toLocaleString("en-PK")}`;
+};
+/** How many of the watched best-sellers are under Basit's own red limit (days of cover). */
+export const lowCover = (rows: { cover: number | null }[], red: number) =>
+  rows.filter((r) => r.cover != null && r.cover < red).length;
 export const label = (s: string | number) =>
   typeof s === "number"
     ? `${s}:00`

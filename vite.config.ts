@@ -12,6 +12,9 @@ import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
   vite: {
+    // dev only: the portal talks to the STL server on the same address (cookies, no CORS).
+    // Start the server with `npm run dev:api` in ../Dashboard (port 8787) or `npm run dev:api:neon`.
+    server: { proxy: { "/api": { target: process.env["PULSE_API"] ?? "http://127.0.0.1:8787" } } },
     plugins: [
       VitePWA({
         strategies: "generateSW",
@@ -20,10 +23,19 @@ export default defineConfig({
         injectRegister: null,
         manifest: false,
         devOptions: { enabled: false },
-        includeAssets: ["favicon.svg", "icon-192.png", "icon-512.png", "manifest.webmanifest"],
+        includeAssets: [
+          "favicon.svg",
+          "salitex-logo.svg",
+          "icon-192.png",
+          "icon-512.png",
+          "manifest.webmanifest",
+        ],
         workbox: {
           globPatterns: ["**/*.{js,css,woff,woff2,png,svg}"],
           maximumFileSizeToCacheInBytes: 5_000_000,
+          // The deployed build lists files as "client/assets/…" but serves them from "/assets/…":
+          // 87 of 91 precache URLs were 404, so the worker never installed and offline never worked.
+          modifyURLPrefix: { "client/": "" },
           navigateFallback: null,
           skipWaiting: true,
           clientsClaim: true,
@@ -41,7 +53,8 @@ export default defineConfig({
             },
             {
               urlPattern: ({ url }) =>
-                url.origin === self.location.origin && url.pathname.startsWith("/__l5e/assets-v1/"),
+                url.origin === self.location.origin &&
+                (url.pathname === "/salitex-logo.svg" || url.pathname.startsWith("/icon-")),
               handler: "CacheFirst",
               options: { cacheName: "pulse-brand", expiration: { maxEntries: 20 } },
             },

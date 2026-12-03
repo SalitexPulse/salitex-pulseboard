@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Fingerprint,
   Delete,
@@ -14,7 +14,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import logo from "@/assets/salitex-logo.svg.asset.json";
+import { BrandMark } from "./brand";
+import { Bouquet, LoginBackdrop, LOGIN_PHONE_STYLE, LOGIN_THEME } from "./login-scene";
 import * as api from "@/data/api";
 export async function biometricAvailable() {
   try {
@@ -27,37 +28,23 @@ export async function biometricAvailable() {
   }
 }
 export async function biometricSignIn() {
-  const options = await api.passkeyLoginOptions();
-  if (!options.allowCredentials.length) throw new Error("Add this device in Security first");
-  const credential = await navigator.credentials.get({ publicKey: options });
-  if (!credential) throw new Error("Face ID cancelled");
-  return api.passkeyLoginVerify(credential.id);
+  return api.passkeyLogin();
 }
+const deviceName = () =>
+  /iPhone|iPad/.test(navigator.userAgent)
+    ? "iPhone"
+    : /Mac/.test(navigator.userAgent)
+      ? "MacBook"
+      : "This device";
 export async function registerBiometric(pin?: string) {
-  const options = await api.passkeyRegisterOptions(pin);
-  const credential = await navigator.credentials.create({ publicKey: options });
-  if (!credential) throw new Error("Face ID cancelled");
-  const owner = api.getSavedOwner();
-  if (!owner) return;
-  await api.passkeyRegisterVerify({
-    id: credential.id,
-    name: /iPhone|iPad/.test(navigator.userAgent)
-      ? "iPhone"
-      : /Mac/.test(navigator.userAgent)
-        ? "MacBook"
-        : "This device",
-    owner: owner.name,
-    addedAt: Date.now(),
-    lastUsed: Date.now(),
-  });
+  await api.passkeyRegister(pin, deviceName());
   toast.success("Face ID is on");
 }
 export function OfflineFirst({ retry }: { retry: () => void }) {
   return (
     <div className="auth-page">
       <div className="auth-card">
-        <img src={logo.url} className="auth-logo" alt="Salitex" />
-        <div className="auth-pulse">Pulse</div>
+        <BrandMark size="lg" />
         <div className="stitch-animation" aria-hidden="true">
           <span className="thread" />
           <Pencil className="needle" size={28} />
@@ -72,17 +59,56 @@ export function OfflineFirst({ retry }: { retry: () => void }) {
     </div>
   );
 }
+/** Which keyboard key a keypad press maps to; null for keys the keypad ignores. */
+export function pinKeyFor(e: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey">) {
+  if (e.ctrlKey || e.metaKey || e.altKey) return null;
+  if (/^[0-9]$/.test(e.key)) return e.key;
+  if (e.key === "Backspace") return "delete";
+  if (e.key === "Enter") return "enter";
+  return null;
+}
 export function PinKeys({
   pin,
   onDigit,
   onDelete,
+  onEnter,
   disabled = false,
 }: {
   pin: string;
   onDigit: (digit: string) => void;
   onDelete: () => void;
+  onEnter?: () => void;
   disabled?: boolean;
 }) {
+  const [pressed, setPressed] = useState("");
+  const latest = useRef({ pin, onDigit, onDelete, onEnter, disabled });
+  latest.current = { pin, onDigit, onDelete, onEnter, disabled };
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onKey = (e: KeyboardEvent) => {
+      const key = pinKeyFor(e);
+      if (!key || (e.repeat && key !== "delete")) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      const cur = latest.current;
+      if (cur.disabled) return;
+      if (key === "enter") {
+        if (cur.pin.length === 6) cur.onEnter?.();
+        return;
+      }
+      e.preventDefault();
+      setPressed(key);
+      clearTimeout(timer);
+      timer = setTimeout(() => setPressed(""), 140);
+      if (key === "delete") cur.onDelete();
+      else cur.onDigit(key);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      clearTimeout(timer);
+    };
+  }, []);
   return (
     <>
       <div className="pin-dots" aria-label={`${pin.length} of 6 digits entered`}>
@@ -98,7 +124,7 @@ export function PinKeys({
             <Button
               key={key}
               variant="ghost"
-              className="pin-key"
+              className={`pin-key ${pressed === key ? "pressed" : ""}`}
               disabled={disabled}
               aria-label={key === "delete" ? "Delete digit" : key}
               onClick={() => (key === "delete" ? onDelete() : onDigit(key))}
@@ -112,6 +138,13 @@ export function PinKeys({
   );
 }
 export function Login({ onLogin }: { onLogin: (owner: api.Owner) => void }) {
+  const [theme, phoneStyle] = (() => {
+    const q = new URLSearchParams(window.location.search);
+    return [
+      q.get("login") === "emerald" ? "emerald" : q.get("login") === "rose" ? "rose" : LOGIN_THEME,
+      q.get("login-phone") === "current" ? "current" : LOGIN_PHONE_STYLE,
+    ];
+  })();
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
   const [attempts, setAttempts] = useState(0);
@@ -122,25 +155,15 @@ export function Login({ onLogin }: { onLogin: (owner: api.Owner) => void }) {
   const [reset, setReset] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    void biometricAvailable().then(setAvailable);
-    try {
-      const saved = JSON.parse(localStorage.getItem("pulse-lock") || "{}") as {
-        until?: number;
-        attempts?: number;
-      };
-      setLockUntil(saved.until ?? 0);
-      setAttempts(saved.attempts ?? 0);
-    } catch {
-      /* no saved lock */
-    }
+    void Promise.all([biometricAvailable(), api.passkeysEnabled()]).then(([device, server]) =>
+      setAvailable(device && server),
+    );
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
   useEffect(() => {
     if (lockUntil > 0 && now >= lockUntil) {
       setLockUntil(0);
-      setAttempts(0);
-      localStorage.removeItem("pulse-lock");
       setError("");
     }
   }, [now, lockUntil]);
@@ -150,18 +173,17 @@ export function Login({ onLogin }: { onLogin: (owner: api.Owner) => void }) {
     try {
       const owner = await api.login(value);
       setError("");
-      localStorage.removeItem("pulse-lock");
       onLogin(owner);
     } catch (e) {
-      const attempt = api.nextPinAttempt(attempts);
-      const n = attempt.count;
-      setAttempts(n);
-      setError(n >= 5 ? "Try again shortly" : `Incorrect PIN · ${attempt.triesLeft} tries left`);
-      if (n >= 5) {
-        const until = attempt.lockUntil;
-        setLockUntil(until);
-        localStorage.setItem("pulse-lock", JSON.stringify({ until, attempts: n }));
-      } else localStorage.setItem("pulse-lock", JSON.stringify({ until: 0, attempts: n }));
+      setAttempts((n) => n + 1);
+      if (e instanceof api.ApiError && e.status === 423) {
+        const minutes = Number(e.data["minutes"]) || 15;
+        setLockUntil(Date.now() + minutes * 60_000);
+        setError(`Try again in ${minutes} min`);
+      } else if (e instanceof api.ApiError && e.status === 401) {
+        const left = Number(e.data["left"]);
+        setError(Number.isFinite(left) ? `Incorrect PIN · ${left} tries left` : "Incorrect PIN");
+      } else setError(e instanceof Error ? e.message : "Could not sign in");
       setPin("");
     } finally {
       setBusy(false);
@@ -185,50 +207,60 @@ export function Login({ onLogin }: { onLogin: (owner: api.Owner) => void }) {
     }
   };
   return (
-    <div className="auth-page">
-      <div className={`auth-card ${error ? "auth-shake" : ""}`} key={attempts}>
-        <img src={logo.url} className="auth-logo" alt="Salitex" />
-        <div className="auth-pulse">Pulse</div>
-        <p className="auth-caption">A quiet moment. A clear picture.</p>
-        <h2>{now < lockUntil ? "A little pause" : "Welcome back"}</h2>
-        <p className="muted">
-          {now < lockUntil
-            ? `Try again in ${Math.ceil((lockUntil - now) / 1000)} seconds`
-            : "Enter your 6-digit PIN"}
-        </p>
-        {available && (
-          <Button
-            variant="outline"
-            className="pulse-button mt-5"
-            onClick={() => void face()}
-            disabled={now < lockUntil}
-          >
-            <Fingerprint /> {/Mac/.test(navigator.userAgent) ? "Touch ID" : "Face ID"}
-          </Button>
-        )}
-        <PinKeys
-          pin={pin}
-          onDigit={digit}
-          onDelete={() => setPin((p) => p.slice(0, -1))}
-          disabled={busy || now < lockUntil}
-        />
-        <div className="auth-error" aria-live="polite">
-          {error}
-        </div>
-        <Button variant="link" size="sm" onClick={() => setForgot(true)}>
-          Forgot PIN?
-        </Button>
-        <div className="auth-meta">
-          <ShieldCheck size={12} className="inline mr-1" /> Private demo · sample numbers only
-          <div className="demo-access">
-            <span>Basit · 111111</span>
-            <span>Ahmed · 222222</span>
+    <div className="auth-stage" data-theme={theme} data-phone={phoneStyle}>
+      <LoginBackdrop />
+      <div className={`auth-split ${error ? "auth-shake" : ""}`} key={attempts}>
+        <svg
+          className="auth-curve"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path d="M0,0 H55 C63,19 41,35 53,55 C64,76 50,90 58,100 H0 Z" />
+        </svg>
+        <section className="auth-light">
+          <BrandMark size="lg" />
+          <Bouquet />
+          <p className="auth-tagline">A quiet moment. A clear picture.</p>
+        </section>
+        <section className="auth-form">
+          <h2>{now < lockUntil ? "A little pause" : "Welcome back"}</h2>
+          <p className="auth-sub">
+            {now < lockUntil
+              ? `Try again in ${Math.ceil((lockUntil - now) / 1000)} seconds`
+              : "Enter your 6-digit PIN"}
+          </p>
+          {available && (
+            <Button
+              variant="outline"
+              className="pulse-button auth-face"
+              onClick={() => void face()}
+              disabled={now < lockUntil}
+            >
+              <Fingerprint /> {/Mac/.test(navigator.userAgent) ? "Touch ID" : "Face ID"}
+            </Button>
+          )}
+          <PinKeys
+            pin={pin}
+            onDigit={digit}
+            onDelete={() => setPin((p) => p.slice(0, -1))}
+            onEnter={() => void submit(pin)}
+            disabled={busy || now < lockUntil || forgot || reset}
+          />
+          <div className="auth-error" aria-live="polite">
+            {error}
           </div>
-        </div>
+          <Button variant="link" size="sm" className="auth-forgot" onClick={() => setForgot(true)}>
+            Forgot PIN?
+          </Button>
+          <div className="auth-meta">
+            <ShieldCheck size={12} className="inline mr-1" /> Salitex Pulse · Confidential
+          </div>
+        </section>
       </div>
       {forgot && (
         <Sheet title="Forgot your PIN?" onClose={() => setForgot(false)}>
-          {api.devices().length ? (
+          {api.faceIdHint() ? (
             <>
               <p>Use this device to confirm it’s you.</p>
               <Button className="pulse-button" onClick={() => void face(true)}>
@@ -251,7 +283,7 @@ export function Login({ onLogin }: { onLogin: (owner: api.Owner) => void }) {
           recovery
           onClose={() => {
             setReset(false);
-            api.saveOwner(null);
+            void api.logout();
           }}
           onComplete={() => {
             setReset(false);
@@ -272,6 +304,11 @@ export function Sheet({
   onClose: () => void;
   children: ReactNode;
 }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
   return (
     <div className="auth-sheet" onClick={onClose}>
       <div
@@ -345,7 +382,7 @@ export function ChangePin({
     const timer = setInterval(() => {
       const session = api.getSavedOwner();
       if (!session || !api.withinTenMinutes(session.signedAt)) {
-        api.saveOwner(null);
+        void api.logout();
         onClose();
         toast.error("Sign in again");
       }
@@ -354,16 +391,28 @@ export function ChangePin({
   }, [recovery, onClose]);
   const next = async (value: string) => {
     if (stage === "old") {
-      if (!owner || api.pins()[owner.name] !== value) {
-        setError("Incorrect current PIN");
+      try {
+        await api.verifyCurrentPin(value);
+      } catch (e) {
+        const left = e instanceof api.ApiError ? Number(e.data["left"]) : NaN;
+        setError(
+          e instanceof api.ApiError && e.status === 423
+            ? e.message
+            : Number.isFinite(left)
+              ? `Incorrect current PIN · ${left} tries left`
+              : e instanceof Error
+                ? e.message
+                : "Could not check your PIN",
+        );
         setPin("");
         return;
       }
       setOldPin(value);
       setStage("new");
       setPin("");
+      setError("");
     } else if (stage === "new") {
-      if (!api.validateNewPin(value, Object.values(api.pins()))) {
+      if (!api.validateNewPin(value)) {
         setError("Choose a unique, non-pattern PIN");
         setPin("");
         return;
@@ -403,6 +452,7 @@ export function ChangePin({
           if (value.length === 6) void next(value);
         }}
         onDelete={() => setPin((p) => p.slice(0, -1))}
+        onEnter={() => void next(pin)}
       />
       {stage === "new" && (
         <div className="pin-checks">
@@ -412,11 +462,6 @@ export function ChangePin({
           <span className={pin.length === 6 && !api.simplePin(pin) ? "valid" : ""}>
             <Check size={12} />
             Not a simple pattern
-          </span>
-          <span
-            className={pin.length === 6 && !Object.values(api.pins()).includes(pin) ? "valid" : ""}
-          >
-            <Check size={12} />A unique PIN
           </span>
         </div>
       )}

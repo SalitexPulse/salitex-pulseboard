@@ -3,6 +3,7 @@ import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { useQueryClient, dehydrate, hydrate } from "@tanstack/react-query";
 import {
   ShoppingBag,
+  TrendingUp,
   Megaphone,
   Package,
   Truck,
@@ -12,101 +13,154 @@ import {
   LogOut,
   LayoutDashboard,
   ShieldCheck,
-  WifiOff,
-  Layers,
   Scissors,
-  Clock,
-  Store,
+  Warehouse,
+  Coins,
+  Bell,
   Ellipsis,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import logo from "@/assets/salitex-logo.svg.asset.json";
-import { getSavedOwner, saveOwner, devices, type Owner } from "@/data/api";
-import { pulseQuery } from "@/data/queries";
-import { usePulse, useLayers } from "./hooks";
+import { BrandMark } from "./brand";
+import { ReportChip } from "./report-gate";
+import {
+  getMe,
+  getSavedOwner,
+  logout as apiLogout,
+  clearDeviceData,
+  devices,
+  faceIdHint,
+  passkeysEnabled,
+  type Owner,
+} from "@/data/api";
+import { pulseQuery, ownerQuery, lowCover } from "@/data/queries";
+import { usePulse, useOwner, useLayers } from "./hooks";
+import { Freshness } from "./freshness";
 import { Login, OfflineFirst, biometricAvailable, BiometricPrompt } from "./auth";
 import { Today, SectionScreen, Attention } from "./screens";
 import { Details } from "./details";
 import { registerPulsePwa } from "@/lib/pulse/pwa";
 const ecommerceNav = [
   { name: "Today", to: "/", tone: "rose", icon: LayoutDashboard },
+  { name: "Sales", to: "/sales", tone: "rose", icon: TrendingUp },
   { name: "Ads", to: "/ads", tone: "indigo", icon: Megaphone },
-  { name: "Best-sellers", to: "/bestsellers", tone: "saffron", icon: ShoppingBag },
-  { name: "Stock", to: "/stock", tone: "saffron", icon: Package },
+  { name: "Collections", to: "/bestsellers", tone: "saffron", icon: ShoppingBag },
+  { name: "Stock", to: "/stock", tone: "plum", icon: Package },
   { name: "Fulfilment", to: "/fulfilment", tone: "emerald", icon: Truck },
   { name: "Complaints", to: "/complaints", tone: "rose", icon: MessageCircle },
   { name: "Reports", to: "/reports", tone: "rose", icon: FileSpreadsheet },
 ] as const;
 const businessNav = [
   { name: "Overview", to: "/", tone: "rose", icon: LayoutDashboard },
-  { name: "Fabric age", to: "/fabric", tone: "saffron", icon: Scissors },
-  { name: "Finished goods", to: "/finished", tone: "saffron", icon: Layers },
-  { name: "Process speed", to: "/process", tone: "indigo", icon: Clock },
-  { name: "Outlets", to: "/outlets", tone: "emerald", icon: Store },
+  { name: "Fabric", to: "/fabric", tone: "saffron", icon: Scissors },
+  { name: "Warehouse", to: "/warehouse", tone: "emerald", icon: Warehouse },
+  { name: "Alerts", to: "/alerts", tone: "rose", icon: Bell },
+  { name: "Capital", to: "/capital", tone: "indigo", icon: Coins },
 ] as const;
 export function PulseApp({ screen = "today" }: { screen?: string }) {
   const queryClient = useQueryClient();
   const router = useRouter();
   const { data, dataUpdatedAt } = usePulse();
+  const { data: ownerData } = useOwner();
   const { prefetch, open } = useLayers();
   const [owner, setOwner] = useState<Owner | null>(null);
   const [ready, setReady] = useState(false);
   const [online, setOnline] = useState(true);
   const [biometric, setBiometric] = useState(false);
   const [more, setMore] = useState(false);
+  const [railOpen, setRailOpen] = useState(false);
   const [time, setTime] = useState<Date | null>(null);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   useEffect(() => {
     setTime(new Date());
     setOnline(navigator.onLine);
     try {
-      const cached = localStorage.getItem("pulse-cache");
-      if (cached) hydrate(queryClient, JSON.parse(cached));
+      setRailOpen(localStorage.getItem("pulse-rail") === "open");
     } catch {
-      /* corrupted cache can be replaced */
+      /* storage may be unavailable */
     }
-    setOwner(getSavedOwner());
-    setReady(true);
-    const unsubscribe = queryClient.getQueryCache().subscribe(() => {
+    let alive = true;
+    void getMe().then((person) => {
+      if (!alive) return;
+      if (person) {
+        try {
+          const cached = JSON.parse(localStorage.getItem("pulse-cache") || "null") as {
+            owner?: string;
+            state?: Parameters<typeof hydrate>[1];
+          } | null;
+          if (cached?.owner === person.name && cached.state) hydrate(queryClient, cached.state);
+        } catch {
+          /* corrupted cache can be replaced */
+        }
+      } else {
+        clearDeviceData();
+        queryClient.clear();
+      }
+      setOwner(person);
+      setReady(true);
+    });
+    const signedOut = () => {
+      queryClient.clear();
+      setOwner(null);
+      setMore(false);
+    };
+    window.addEventListener("pulse:signed-out", signedOut);
+    const saveCache = () => {
+      const who = getSavedOwner();
+      if (!who) return;
       try {
-        localStorage.setItem("pulse-cache", JSON.stringify(dehydrate(queryClient)));
+        localStorage.setItem(
+          "pulse-cache",
+          JSON.stringify({ owner: who.name, state: dehydrate(queryClient) }),
+        );
       } catch {
         /* storage may be unavailable */
       }
-    });
-    try {
-      localStorage.setItem("pulse-cache", JSON.stringify(dehydrate(queryClient)));
-    } catch {
-      /* private storage */
-    }
+    };
+    const unsubscribe = queryClient.getQueryCache().subscribe(saveCache);
+    let wasOffline = !navigator.onLine;
     const updateOnline = () => {
       const connected = navigator.onLine;
       setOnline(connected);
-      if (connected) {
+      if (connected && wasOffline) {
+        wasOffline = false;
         void queryClient.invalidateQueries({ queryKey: pulseQuery.queryKey });
+        void queryClient.invalidateQueries({ queryKey: ownerQuery.queryKey });
         toast.success("Back online · numbers updated");
       }
     };
-    const offline = () => setOnline(false);
+    const offline = () => {
+      wasOffline = true;
+      setOnline(false);
+    };
     window.addEventListener("online", updateOnline);
     window.addEventListener("offline", offline);
-    const retry = setInterval(() => {
-      if (!navigator.onLine) return;
-      setOnline(true);
-    }, 10000);
-    void registerPulsePwa().catch(() => {
-      /* offline installation may be unavailable in this browser */
+    // some phones miss the "online" event: check every 10 s and run the same reconnect handler
+    const retry = setInterval(updateOnline, 10000);
+    void registerPulsePwa().catch((error) => {
+      console.warn("Offline mode could not be installed:", error);
     });
     return () => {
+      alive = false;
       unsubscribe();
+      window.removeEventListener("pulse:signed-out", signedOut);
       window.removeEventListener("online", updateOnline);
       window.removeEventListener("offline", offline);
       clearInterval(retry);
     };
   }, [queryClient]);
+  const toggleRail = () =>
+    setRailOpen((open) => {
+      try {
+        localStorage.setItem("pulse-rail", open ? "closed" : "open");
+      } catch {
+        /* private storage */
+      }
+      return !open;
+    });
   const warm = () => {
-    void queryClient.prefetchQuery(pulseQuery);
+    if (owner?.view === "business") void queryClient.prefetchQuery(ownerQuery);
+    else void queryClient.prefetchQuery(pulseQuery);
     const nav = owner?.view === "business" ? businessNav : ecommerceNav;
     for (const item of nav) void router.preloadRoute({ to: item.to }).catch(() => {});
     void router.preloadRoute({ to: "/settings" }).catch(() => {});
@@ -117,9 +171,11 @@ export function PulseApp({ screen = "today" }: { screen?: string }) {
   const signedIn = (person: Owner) => {
     setOwner(person);
     void router.navigate({ to: "/" });
-    void biometricAvailable().then((available) => {
+    void Promise.all([biometricAvailable(), passkeysEnabled()]).then(([device, server]) => {
       if (
-        available &&
+        device &&
+        server &&
+        !faceIdHint() &&
         !devices().some((d) => d.owner === person.name) &&
         !localStorage.getItem("pulse-no-biometric")
       )
@@ -127,15 +183,37 @@ export function PulseApp({ screen = "today" }: { screen?: string }) {
     });
   };
   const logout = () => {
-    saveOwner(null);
+    void apiLogout();
+    queryClient.clear();
     setOwner(null);
     setMore(false);
     void router.navigate({ to: "/", search: {} });
   };
   const allowed =
     owner?.view === "business"
-      ? ["today", "overview", "fabric", "finished", "process", "outlets", "settings"]
-      : ["today", "ads", "bestsellers", "stock", "fulfilment", "complaints", "reports", "settings"];
+      ? [
+          "today",
+          "overview",
+          "fabric",
+          "warehouse",
+          "capital",
+          "alerts",
+          "finished",
+          "process",
+          "outlets",
+          "settings",
+        ]
+      : [
+          "today",
+          "sales",
+          "ads",
+          "bestsellers",
+          "stock",
+          "fulfilment",
+          "complaints",
+          "reports",
+          "settings",
+        ];
   const activeScreen = allowed.includes(screen) ? screen : "today";
   const nav = owner?.view === "business" ? businessNav : ecommerceNav;
   const hour = time
@@ -156,10 +234,6 @@ export function PulseApp({ screen = "today" }: { screen?: string }) {
         month: "long",
       })
     : "Friday, 27 November";
-  const lastUpdate = new Date(dataUpdatedAt || Date.now()).toLocaleTimeString("en", {
-    hour: "numeric",
-    minute: "2-digit",
-  });
   return (
     <>
       <div className="ambient" aria-hidden="true">
@@ -168,14 +242,7 @@ export function PulseApp({ screen = "today" }: { screen?: string }) {
         <i />
         <i />
       </div>
-      {!ready ? (
-        <div className="auth-page">
-          <div className="auth-card">
-            <img className="auth-logo" src={logo.url} alt="Salitex" />
-            <div className="auth-pulse">Pulse</div>
-          </div>
-        </div>
-      ) : !owner ? (
+      {!ready ? null : !owner ? (
         !online ? (
           <OfflineFirst
             retry={() => {
@@ -188,10 +255,9 @@ export function PulseApp({ screen = "today" }: { screen?: string }) {
         )
       ) : (
         <div className="app-layout">
-          <aside className="sidebar">
+          <aside className="sidebar glass-strong">
             <div className="brand">
-              <img src={logo.url} alt="Salitex" />
-              <div className="pulse">Pulse</div>
+              <BrandMark size="md" />
             </div>
             <nav className="nav-list" aria-label="Main navigation">
               {nav.map((item) => (
@@ -209,8 +275,8 @@ export function PulseApp({ screen = "today" }: { screen?: string }) {
                 >
                   <i className="nav-dot" />
                   {item.name}
-                  {item.name === "Best-sellers" && (
-                    <span className="nav-badge">{data.bestsellers.low}</span>
+                  {owner.view === "business" && item.name === "Alerts" && (
+                    <span className="nav-badge">{ownerData.alerts.length}</span>
                   )}
                 </Link>
               ))}
@@ -218,7 +284,7 @@ export function PulseApp({ screen = "today" }: { screen?: string }) {
             <div className="sidebar-bottom">
               <Link to="/settings" search={{}} className="nav-link rose" onPointerEnter={prefetch}>
                 <Settings size={14} />
-                Settings
+                {owner.view === "business" ? "Your rules" : "Settings"}
               </Link>
               <div className="owner">
                 <span className="avatar">{owner.name[0]}</span>
@@ -241,9 +307,8 @@ export function PulseApp({ screen = "today" }: { screen?: string }) {
           </aside>
           <main className="main-area">
             <div className="mobile-top">
-              <Link to="/" search={{}} className="mobile-logo">
-                <img src={logo.url} alt="Salitex" />
-                <em>Pulse</em>
+              <Link to="/" search={{}} className="mobile-logo" aria-label="Salitex Pulse, home">
+                <BrandMark size="inline" />
               </Link>
               <div className="mobile-actions">
                 <Link to="/settings" search={{}} aria-label="Settings">
@@ -260,12 +325,6 @@ export function PulseApp({ screen = "today" }: { screen?: string }) {
                 </Button>
               </div>
             </div>
-            {!online && (
-              <div className="offline-pill">
-                <WifiOff size={13} />
-                Offline · numbers from {lastUpdate}
-              </div>
-            )}
             <header className="greeting">
               <div>
                 <h1>
@@ -274,30 +333,46 @@ export function PulseApp({ screen = "today" }: { screen?: string }) {
                 <p>{date} · yesterday’s numbers</p>
               </div>
               <div className="header-chips">
-                <span className="chip">
-                  <i className="status-dot" />
-                  Updated{" "}
-                  {Math.max(0, Math.floor((Date.now() - dataUpdatedAt) / 60000)) < 1
-                    ? "just now"
-                    : `${Math.floor((Date.now() - dataUpdatedAt) / 60000)} min ago`}
-                </span>
-                <span className="chip sample-chip">SAMPLE DATA</span>
+                <Freshness
+                  takenAt={owner.view === "business" ? ownerData.pulse.takenAt : dataUpdatedAt}
+                  offline={!online}
+                />
+                {owner.view === "ecommerce" &&
+                ["today", "sales", "ads", "bestsellers", "stock"].includes(activeScreen) ? (
+                  <ReportChip />
+                ) : (
+                  <span className="chip sample-chip">SAMPLE DATA</span>
+                )}
               </div>
             </header>
-            <Button
-              variant="ghost"
-              className="mobile-attention"
-              onClick={() => open(owner.view === "ecommerce" ? "alerts" : "fabric")}
+            {activeScreen === "today" && (
+              <Button variant="ghost" className="mobile-attention" onClick={() => open("alerts")}>
+                <span>
+                  <i />
+                  {owner.view === "ecommerce"
+                    ? data.alerts.alerts.length
+                    : ownerData.alerts.length}{" "}
+                  things need attention
+                </span>
+                <span>Review →</span>
+              </Button>
+            )}
+            <div
+              className={
+                activeScreen === "today"
+                  ? "dashboard-columns"
+                  : `section-layout ${railOpen ? "rail-is-open" : "rail-is-closed"}`
+              }
             >
-              <span>
-                <i />
-                {owner.view === "ecommerce" ? data.alerts.alerts.length : 2} things need attention
-              </span>
-              <span>Review →</span>
-            </Button>
-            <div className={activeScreen === "today" ? "dashboard-columns" : "section-layout"}>
-              <SectionScreen screen={activeScreen} owner={owner} />
-              <Attention owner={owner} />
+              <div key={activeScreen} className="anim-page min-w-0">
+                <SectionScreen screen={activeScreen} owner={owner} />
+              </div>
+              <Attention
+                owner={owner}
+                screen={activeScreen}
+                open={railOpen}
+                onToggle={toggleRail}
+              />
             </div>
           </main>
           <nav className="bottom-nav" aria-label="Mobile navigation">
@@ -316,7 +391,7 @@ export function PulseApp({ screen = "today" }: { screen?: string }) {
             <Button
               variant="ghost"
               size="sm"
-              className="flex flex-col h-auto gap-1 text-[8px] px-3"
+              className="flex flex-col h-auto gap-1 px-3"
               aria-label="More pages"
               onClick={() => setMore((v) => !v)}
             >
@@ -347,7 +422,7 @@ export function PulseApp({ screen = "today" }: { screen?: string }) {
                   onClick={() => setMore(false)}
                 >
                   <Settings size={16} />
-                  Settings
+                  {owner.view === "business" ? "Your rules" : "Settings"}
                 </Link>
                 <Button variant="link" onClick={() => setMore(false)}>
                   Close

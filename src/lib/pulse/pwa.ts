@@ -30,6 +30,7 @@ export async function registerPulsePwa() {
   }
   await navigator.serviceWorker.register("/sw.js");
   await navigator.serviceWorker.ready;
+  console.info("Offline mode is ready");
   const warm = async () => {
     await Promise.allSettled(
       [

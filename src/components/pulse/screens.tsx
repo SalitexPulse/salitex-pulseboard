@@ -11,14 +11,16 @@ import {
   Layers,
   CircleDollarSign,
   Clock,
+  ChevronsLeft,
+  ChevronsRight,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { downloadReport, type Owner } from "@/data/api";
 import { business } from "@/data/business";
-import { label, money } from "@/data/queries";
+import { label, money, lowCover } from "@/data/queries";
 import { excel } from "@/lib/pulse/export";
-import { usePulse, useLayers } from "./hooks";
+import { usePulse, useLayers, useReport } from "./hooks";
 import {
   Card,
   Stat,
@@ -27,89 +29,122 @@ import {
   SalesChart,
   Journey,
   BestTable,
-  Channels,
   BarList,
   DetailLink,
 } from "./visuals";
 import { Security } from "./auth";
-export function Attention({ owner }: { owner: Owner }) {
-  const { data } = usePulse();
-  const { open } = useLayers();
-  const alerts = [...data.alerts.alerts].sort(
-    (a, b) => Number(b.severity === "red") - Number(a.severity === "red"),
+import { RailShell } from "./rail";
+import { BasitTargets } from "./targets";
+import { AdsDaily, CampaignRoas } from "./ads";
+import { OwnerAttention, OwnerScreen } from "./owner";
+import {
+  ReportToday,
+  ReportSales,
+  ReportAdsTop,
+  ReportCollections,
+  ReportStock,
+  RailChannels,
+  SourceChip,
+  adsDays,
+} from "./report-ui";
+import { useQuery } from "@tanstack/react-query";
+import { reportAlerts, reportQuery } from "@/data/report";
+import { ReportGate, REPORT_SCREENS } from "./report-gate";
+const DEPARTMENT_CARD: Record<string, string> = {
+  ads: "ads",
+  bestsellers: "bestsellers",
+  stock: "stock",
+  fulfilment: "fulfilment",
+  complaints: "complaints",
+};
+type AttentionProps = {
+  owner: Owner;
+  screen?: string | undefined;
+  open?: boolean | undefined;
+  onToggle?: (() => void) | undefined;
+};
+/** The right column. Each owner gets only their own alerts. */
+export function Attention(props: AttentionProps) {
+  return props.owner.view === "business" ? (
+    <OwnerAttention
+      screen={props.screen ?? "today"}
+      open={props.open ?? false}
+      onToggle={props.onToggle ?? (() => {})}
+    />
+  ) : (
+    <BasitAttention screen={props.screen} open={props.open} onToggle={props.onToggle} />
   );
+}
+function BasitAttention({
+  screen = "today",
+  open: railOpen = true,
+  onToggle,
+}: Omit<AttentionProps, "owner">) {
+  const { data: report } = useQuery(reportQuery);
+  const { open } = useLayers();
+  const mine = DEPARTMENT_CARD[screen];
+  // this department's alerts first, then red before amber; built from Rasheed's report
+  const alerts = [...(report ? reportAlerts(report) : [])].sort(
+    (a, b) =>
+      Number(b.card === mine) - Number(a.card === mine) ||
+      Number(b.severity === "red") - Number(a.severity === "red"),
+  );
+  const isToday = screen === "today";
   return (
-    <aside className="attention-rail">
-      <div>
-        <div className="attention-title">
-          <h3>Needs attention</h3>
-          <small>{owner.view === "ecommerce" ? alerts.length : 2} today</small>
-        </div>
-        {owner.view === "ecommerce" ? (
-          <>
-            {alerts.slice(0, 5).map((a) => (
-              <div
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") open(a.card);
-                }}
-                className="alert-item"
-                onClick={() => open(a.card)}
-                key={a.id}
-              >
-                <span
-                  className={`alert-icon ${a.severity === "red" ? "red" : a.card === "ads" ? "indigo" : ""}`}
-                >
-                  {a.card === "ads"
-                    ? "%"
-                    : a.card === "complaints"
-                      ? "!"
-                      : a.card === "fulfilment"
-                        ? "↻"
-                        : "!"}
-                </span>
-                <div className="alert-text">
-                  {a.title}
-                  <small>{a.body}</small>
-                </div>
-              </div>
-            ))}
-            <Button
-              variant="link"
-              size="sm"
-              className="h-auto px-0 mt-3 text-primary"
-              onClick={() => open("alerts")}
+    <RailShell
+      count={alerts.length}
+      screen={screen}
+      railOpen={railOpen}
+      onToggle={onToggle}
+      alerts={
+        <>
+          {alerts.slice(0, isToday ? 5 : 8).map((a) => (
+            <div
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") open(a.card);
+              }}
+              className="alert-item"
+              onClick={() => open(a.card)}
+              key={a.id}
             >
-              View all {alerts.length} alerts <ArrowUpRight />
-            </Button>
-          </>
-        ) : (
-          <>
-            <div className="alert-item" onClick={() => open("fabric")}>
-              <span className="alert-icon red">!</span>
+              <span
+                className={`alert-icon ${a.severity === "red" ? "red" : a.card === "ads" ? "indigo" : ""}`}
+              >
+                {a.card === "ads"
+                  ? "%"
+                  : a.card === "complaints"
+                    ? "!"
+                    : a.card === "fulfilment"
+                      ? "↻"
+                      : "!"}
+              </span>
               <div className="alert-text">
-                2 fabric lots waiting too long<small>Printed Lawn · Chikankari</small>
+                {a.title}
+                <small>{a.body}</small>
               </div>
             </div>
-            <div className="alert-item" onClick={() => open("finished")}>
-              <span className="alert-icon">!</span>
-              <div className="alert-text">
-                2,427 pieces over 90 days<small>Capital waiting in stock</small>
-              </div>
-            </div>
-          </>
-        )}
-      </div>
-      <div className="rail-secondary">
-        {owner.view === "ecommerce" ? (
-          <>
-            <div className="channels-title">
-              <h3>Channels</h3>
-              <small>sales, yesterday</small>
-            </div>
-            <Channels data={data.board.channels} onClick={(key) => open("sales", key)} />
-            <div className="reports-teaser">
+          ))}
+          <Button
+            variant="link"
+            size="sm"
+            className="h-auto px-0 mt-3 text-primary"
+            onClick={() => open("alerts")}
+          >
+            View all {alerts.length} alerts <ArrowUpRight />
+          </Button>
+        </>
+      }
+      secondary={
+        <>
+          <div className="channels-title">
+            <h3>Channels</h3>
+            <small>sales, November</small>
+          </div>
+          {report ? <RailChannels /> : null}
+          <div className="reports-stage">
+            <div className="reports-teaser glass-strong">
               <small>Daily reports</small>
               <h3>11 of 11 ready</h3>
               <p>Yesterday’s numbers · ready to review</p>
@@ -118,148 +153,14 @@ export function Attention({ owner }: { owner: Owner }) {
                 Download Excel
               </Button>
             </div>
-          </>
-        ) : (
-          <div className="reports-teaser">
-            <small>Cash cycle</small>
-            <h3>{business.cashCycle} days</h3>
-            <p>From fabric to cash · sample estimate</p>
-            <Button size="sm" className="pulse-button" onClick={() => open("overview")}>
-              View breakdown
-              <ArrowUpRight />
-            </Button>
           </div>
-        )}
-      </div>
-    </aside>
+        </>
+      }
+    />
   );
 }
 export function Today() {
-  const { data } = usePulse();
-  const { open, prefetch } = useLayers();
-  const b = data.board;
-  return (
-    <div className="dashboard-main" onPointerEnter={prefetch} onTouchStart={prefetch}>
-      <div className="top-tiles">
-        <Stat
-          title="Net sales"
-          value={b.tiles.netSales.value / 100000}
-          unit="lakh"
-          tone="rose"
-          icon="Rs"
-          foot={
-            <>
-              <span className="positive">▲ {b.tiles.netSales.vsLastWeek}%</span> vs last Thursday
-            </>
-          }
-          onClick={() => open("sales")}
-          index={0}
-        >
-          <Ring pct={b.tiles.netSales.ofTarget} />
-        </Stat>
-        <Stat
-          title="Orders"
-          value={b.tiles.orders.value}
-          tone="emerald"
-          icon={<ShoppingBag />}
-          foot={
-            <>
-              <span className="positive">▲ {b.tiles.orders.vsLastWeek}</span> vs last Thursday
-            </>
-          }
-          onClick={() => open("orders")}
-          index={1}
-        >
-          <Spark data={b.tiles.orders.spark} />
-        </Stat>
-        <Stat
-          title="Ad cost"
-          value={b.tiles.adCost.value}
-          unit="%"
-          tone="indigo"
-          icon="%"
-          foot={
-            <>
-              target {b.tiles.adCost.target}% · ROAS {b.tiles.adCost.blendedRoas}×
-            </>
-          }
-          onClick={() => open("ads")}
-          index={2}
-        >
-          <div className="target-meter">
-            <span />
-            <i />
-          </div>
-        </Stat>
-        <Stat
-          title="Best-sellers low"
-          value={b.tiles.bestSellersLow.value}
-          unit="of 30"
-          tone="saffron"
-          icon="!"
-          foot={
-            <div className="flex items-center gap-2">
-              <div className="dot-grid">
-                {Array.from({ length: 30 }, (_, i) => (
-                  <i key={i} className={i < 3 ? "low" : ""} />
-                ))}
-              </div>
-              <span>&lt; 7 days</span>
-            </div>
-          }
-          onClick={() => open("bestsellers")}
-          index={3}
-        />
-      </div>
-      <div className="card-grid">
-        <Card
-          title="Sales, last 7 days"
-          tone="rose"
-          meta="Rs lakh · dashed = target 12"
-          onClick={() => open("sales")}
-          className="chart-card"
-        >
-          <div className="chart-container">
-            <SalesChart data={b.sales7} onClick={() => open("sales")} />
-          </div>
-        </Card>
-        <Card
-          title="Order journey"
-          tone="emerald"
-          meta={`last 30 days · ${b.journey.orders.toLocaleString()} orders`}
-          onClick={() => open("fulfilment")}
-          className="chart-card"
-        >
-          <Journey data={b.journey} onClick={() => open("fulfilment")} />
-        </Card>
-        <Card
-          title="Best-seller watch"
-          tone="saffron"
-          meta={`30 of ${data.bestsellers.liveDesigns} live designs carry ${data.bestsellers.topShare}% of sales`}
-          className="bestseller-card"
-        >
-          <BestTable rows={b.bestSellers.rows} onRow={(code) => open("bestsellers", code)} />
-          <div className="table-footer">
-            + {b.bestSellers.more} more ·{" "}
-            <DetailLink onClick={() => open("bestsellers")}>open all 30</DetailLink>
-          </div>
-        </Card>
-      </div>
-      <div className="footer-note">
-        <span role="button" tabIndex={0} onClick={() => open("aov")}>
-          Average order <strong>{money(b.tiles.netSales.aov)}</strong>
-        </span>
-        <span>·</span>
-        <span role="button" tabIndex={0} onClick={() => open("conversion")}>
-          Website conversion <strong>{b.tiles.conversion.value}%</strong>
-        </span>
-        <span className="ml-auto flex gap-1 items-center">
-          <CalendarDays size={11} />
-          26 November 2026
-        </span>
-      </div>
-    </div>
-  );
+  return <ReportToday />;
 }
 export function ReportsList() {
   const { data } = usePulse();
@@ -295,14 +196,32 @@ export function ReportsList() {
     </div>
   );
 }
+/** Each owner gets only their own screens (and only their own data). */
 export function SectionScreen({ screen, owner }: { screen: string; owner: Owner }) {
+  return owner.view === "business" ? (
+    <OwnerScreen screen={screen} />
+  ) : (
+    <BasitScreen screen={screen} />
+  );
+}
+function BasitScreen({ screen }: { screen: string }) {
+  return REPORT_SCREENS.includes(screen) ? (
+    <ReportGate>
+      <BasitScreenBody screen={screen} />
+    </ReportGate>
+  ) : (
+    <BasitScreenBody screen={screen} />
+  );
+}
+function BasitScreenBody({ screen }: { screen: string }) {
   const { data } = usePulse();
   const { open } = useLayers();
-  if (owner.view === "business") return <BusinessScreen screen={screen} />;
+  const { data: report } = useQuery(reportQuery);
   if (screen === "today") return <Today />;
   const titles: Record<string, string> = {
+    sales: "Sales",
     ads: "Ads & marketing",
-    bestsellers: "Best-seller watch",
+    bestsellers: "Collections",
     stock: "Stock, at a glance",
     fulfilment: "Orders & delivery",
     complaints: "Customer care",
@@ -310,9 +229,10 @@ export function SectionScreen({ screen, owner }: { screen: string; owner: Owner 
     settings: "Your settings",
   };
   const tones: Record<string, string> = {
+    sales: "rose",
     ads: "indigo",
     bestsellers: "saffron",
-    stock: "saffron",
+    stock: "plum",
     fulfilment: "emerald",
     complaints: "rose",
     reports: "rose",
@@ -325,88 +245,50 @@ export function SectionScreen({ screen, owner }: { screen: string; owner: Owner 
         <h2>{titles[screen] ?? "Today"}</h2>
         <span className="chip">
           <Clock size={11} />{" "}
-          {screen === "ads"
-            ? "Last 7 days"
-            : screen === "fulfilment" || screen === "complaints"
-              ? "Last 30 days"
-              : "26 Nov 2026"}
+          {screen === "fulfilment" || screen === "complaints"
+            ? "Last 30 days"
+            : screen === "reports"
+              ? "26 Nov 2026"
+              : "1–27 Nov 2026"}
         </span>
       </div>
       <div className="section-stack">
+        {screen === "sales" && <ReportSales />}
         {screen === "ads" && (
           <>
-            <div className="section-metrics">
-              <Mini title="Cost of sales" value={`${data.ads.costPct}%`} />
-              <Mini title="Blended ROAS" value={`${data.ads.blendedRoas}×`} />
-              <Mini title="Net spend" value={money(data.ads.spend)} />
-            </div>
+            <ReportAdsTop />
             <Card
-              title="Marketing spend"
+              title="Ad cost every day"
               tone="indigo"
-              meta={`Target ${data.ads.target}% · ${data.ads.daysOverTarget} days above`}
-              onClick={() => open("ads")}
+              meta={`Target ${data.settings.settings.adCostTargetPct}% · Rasheed's report`}
             >
-              <BarList
-                rows={data.ads.perDay.map((r) => ({
-                  key: new Date(`${r.day}T12:00:00`).toLocaleDateString("en", { weekday: "long" }),
-                  count: r.costPct,
-                }))}
-                format={(n) => `${n}%`}
+              <AdsDaily
+                ads={adsDays(report!, data.settings.settings.adCostTargetPct)}
+                onClick={() => open("ads")}
               />
             </Card>
-            <Card title="Campaign performance" tone="indigo">
-              <BarList
-                rows={data.ads.byCampaign}
-                valueKey="roas"
-                format={(n) => `${n}×`}
-                onClick={(key) => open("ads", key)}
-              />
-            </Card>
-            <Card title="Sales mix" tone="indigo">
-              <div className="section-metrics">
-                <Mini title="Own channels" value={money(data.ads.ownSales)} />
-                <Mini title="Marketplaces" value={money(data.ads.marketplaceSales)} />
-                <Mini title="Gross spend" value={money(data.ads.grossSpend)} />
-              </div>
+            <Card
+              title="Campaign performance"
+              tone="indigo"
+              meta="ROAS · SAMPLE, not in Rasheed's report"
+            >
+              <CampaignRoas rows={data.ads.byCampaign} onClick={(key) => open("ads", key)} />
             </Card>
           </>
         )}
         {screen === "bestsellers" && (
           <>
-            <div className="section-metrics">
-              <Mini title="Live designs" value={String(data.bestsellers.liveDesigns)} />
-              <Mini title="Top 30 share" value={`${data.bestsellers.topShare}%`} />
-              <Mini title="Below 7 days" value={String(data.bestsellers.low)} />
-            </div>
-            <Card title="30 designs to watch" tone="saffron" meta="14-day sales · red under 7 days">
+            <ReportCollections />
+            <Card
+              title="30 designs to watch"
+              tone="saffron"
+              meta={`SAMPLE · 14-day sales · red under ${data.settings.settings.coverRedDays} days`}
+            >
               <BestTable rows={data.bestsellers.rows} onRow={(code) => open("bestsellers", code)} />
             </Card>
           </>
         )}
-        {screen === "stock" && (
-          <>
-            <div className="section-metrics">
-              <Mini title="Warehouse" value={data.stock.totals.warehouse.toLocaleString()} />
-              <Mini title="Live on website" value={data.stock.totals.web.toLocaleString()} />
-              <Mini
-                title="Live designs"
-                value={`${data.stock.liveDesigns} / ${data.stock.totalDesigns}`}
-              />
-            </div>
-            <Card
-              title="Stock by category"
-              tone="saffron"
-              meta="Warehouse units"
-              onClick={() => open("stock")}
-            >
-              <BarList
-                rows={data.stock.rows}
-                valueKey="warehouse"
-                onClick={(key) => open("stock", key)}
-              />
-            </Card>
-          </>
-        )}
+        {screen === "stock" && <ReportStock />}
         {screen === "fulfilment" && (
           <>
             <div className="section-metrics">
@@ -455,41 +337,7 @@ export function SectionScreen({ screen, owner }: { screen: string; owner: Owner 
             <Card title="Sign-in & devices" tone="rose">
               <Security />
             </Card>
-            <Card title="Your targets" tone="saffron">
-              {Object.entries(data.settings.settings)
-                .filter(([k]) =>
-                  [
-                    "dailySalesTarget",
-                    "adCostTargetPct",
-                    "coverRedDays",
-                    "deliveryPromiseDays",
-                    "quietStart",
-                    "quietEnd",
-                  ].includes(k),
-                )
-                .map(([key, value]) => (
-                  <div key={key} className="setting-row">
-                    <span>
-                      {
-                        (
-                          {
-                            dailySalesTarget: "Daily sales",
-                            adCostTargetPct: "Ad cost",
-                            coverRedDays: "Low stock threshold",
-                            deliveryPromiseDays: "Delivery promise",
-                            quietStart: "Quiet hours start",
-                            quietEnd: "Quiet hours end",
-                          } as Record<string, string>
-                        )[key]
-                      }
-                    </span>
-                    <strong>
-                      {key === "dailySalesTarget" ? money(Number(value)) : String(value)}
-                      {key === "adCostTargetPct" ? "%" : key.endsWith("Days") ? " days" : ""}
-                    </strong>
-                  </div>
-                ))}
-            </Card>
+            <BasitTargets />
           </>
         )}
       </div>
@@ -501,175 +349,6 @@ export function Mini({ title, value }: { title: string; value: string }) {
     <div className="mini-stat">
       <small>{title}</small>
       <div className="editorial">{value}</div>
-    </div>
-  );
-}
-export function BusinessScreen({ screen }: { screen: string }) {
-  const { open } = useLayers();
-  const overview = screen === "today" || screen === "overview";
-  if (screen === "settings")
-    return (
-      <div className="section-content">
-        <Card title="Sign-in & devices">
-          <Security />
-        </Card>
-      </div>
-    );
-  return (
-    <div className="dashboard-main saffron">
-      {overview ? (
-        <>
-          <div className="top-tiles">
-            <Stat
-              title="Bought"
-              value={business.bought / 10000000}
-              unit="crore"
-              tone="saffron"
-              icon={<Layers />}
-              foot="Fabric & finished goods"
-              onClick={() => open("overview")}
-              index={0}
-            />
-            <Stat
-              title="Sold"
-              value={business.sold / 10000000}
-              unit="crore"
-              tone="rose"
-              icon={<TrendingUp />}
-              foot="Month to date"
-              onClick={() => open("outlets")}
-              index={1}
-            />
-            <Stat
-              title="Expenses"
-              value={business.expenses / 100000}
-              unit="lakh"
-              tone="indigo"
-              icon={<CircleDollarSign />}
-              foot="Operating costs"
-              onClick={() => open("overview")}
-              index={2}
-            />
-            <Stat
-              title="Kept in stock"
-              value={business.kept / 10000000}
-              unit="crore"
-              tone="emerald"
-              icon={<Package />}
-              foot="Capital blocked"
-              onClick={() => open("finished")}
-              index={3}
-            />
-          </div>
-          <div className="card-grid">
-            <Card
-              title="Fabric age"
-              tone="saffron"
-              meta="Watch after 5 days"
-              onClick={() => open("fabric")}
-            >
-              <BarList rows={business.fabric} valueKey="days" format={(n) => `${n} days`} />
-            </Card>
-            <Card
-              title="Finished-goods age"
-              tone="emerald"
-              meta="Pieces on hand"
-              onClick={() => open("finished")}
-            >
-              <BarList rows={business.age} />
-            </Card>
-            <Card
-              title="Process speed"
-              tone="indigo"
-              meta={`${business.cashCycle}-day cash cycle`}
-              onClick={() => open("process")}
-            >
-              <BarList rows={business.process} valueKey="days" format={(n) => `${n} days`} />
-            </Card>
-            <Card
-              title="Outlet sales"
-              tone="rose"
-              meta="Month to date"
-              onClick={() => open("outlets")}
-            >
-              <BarList
-                rows={business.outlets}
-                valueKey="sales"
-                format={(n) => `${(n / 100000).toFixed(1)} L`}
-              />
-            </Card>
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="section-title">
-            <h2>
-              {(
-                {
-                  fabric: "Fabric age",
-                  finished: "Finished-goods age",
-                  process: "Process speed",
-                  outlets: "Our six outlets",
-                } as Record<string, string>
-              )[screen] ?? "Business overview"}
-            </h2>
-            <span className="chip">SAMPLE DATA</span>
-          </div>
-          <Card
-            title={
-              screen === "fabric"
-                ? "Fabric lots"
-                : screen === "finished"
-                  ? "Stock age"
-                  : screen === "process"
-                    ? "Days per stage"
-                    : "Sales & stock"
-            }
-            tone={screen === "outlets" ? "rose" : screen === "process" ? "indigo" : "saffron"}
-          >
-            {screen === "fabric" ? (
-              <BarList
-                rows={business.fabric}
-                valueKey="days"
-                format={(n) => `${n} days`}
-                onClick={(key) => open("fabric", key)}
-              />
-            ) : screen === "finished" ? (
-              <BarList rows={business.age} onClick={(key) => open("finished", key)} />
-            ) : screen === "process" ? (
-              <BarList
-                rows={business.process}
-                valueKey="days"
-                format={(n) => `${n} days`}
-                onClick={(key) => open("process", key)}
-              />
-            ) : (
-              <div className="table-wrap">
-                <table className="pulse-table">
-                  <thead>
-                    <tr>
-                      <th>Outlet</th>
-                      <th>City</th>
-                      <th>Sales</th>
-                      <th>Stock</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {business.outlets.map((r) => (
-                      <tr key={r.key} onClick={() => open("outlets", r.key)}>
-                        <td>{r.key}</td>
-                        <td>{r.city}</td>
-                        <td>{money(r.sales)}</td>
-                        <td>{r.stock.toLocaleString()}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </Card>
-        </>
-      )}
     </div>
   );
 }

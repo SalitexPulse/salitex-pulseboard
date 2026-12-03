@@ -30,3 +30,15 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+docs/round3/source/
+docs/round3/up/
+docs/round3/hover_lap/
+docs/round3/hover_ph/
+docs/round3/screens/
+docs/round3/REPORT_ISSUES.md
+docs/round3/NEW_FILES_FINDINGS.md
+docs/round4/
+PLAN_ROUND*.md
+private_data/
+src/test/private/
