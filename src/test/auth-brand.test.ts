@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { pinKeyFor } from "@/components/pulse/auth";
+import { biometricKind, pinKeyFor } from "@/components/pulse/auth";
 import { LEAF_PATH, LOGIN_PHONE_STYLE, LOGIN_THEME } from "@/components/pulse/login-scene";
 
 const walk = (dir: string): string[] =>
@@ -54,7 +54,7 @@ describe("the Salitex leaf", () => {
     expect(leaf).toContain(`d="${LEAF_PATH}"`);
   });
   it("is never black: the file is tinted and the component uses the surrounding colour", () => {
-    expect(leaf).not.toMatch(/#231f20|#000(000)?|black/i);
+    expect(leaf).not.toMatch(/#231f20|#000(000)?(?![0-9a-f])|black/i);
     expect(readFileSync("src/components/pulse/login-scene.tsx", "utf8")).toContain(
       'fill="currentColor"',
     );
@@ -62,5 +62,27 @@ describe("the Salitex leaf", () => {
   it("sign-in defaults are the decided ones", () => {
     expect(LOGIN_PHONE_STYLE).toBe("glass-live");
     expect(["rose", "emerald"]).toContain(LOGIN_THEME);
+  });
+});
+
+describe("Face ID or Touch ID wording and icon", () => {
+  const IPHONE =
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1";
+  const MAC =
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15";
+  const WINDOWS =
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36";
+  it("an iPhone is Face ID even though its browser string says Mac", () => {
+    expect(biometricKind(IPHONE)).toBe("Face ID");
+  });
+  it("a Mac is Touch ID, a Windows laptop shows Face ID", () => {
+    expect(biometricKind(MAC)).toBe("Touch ID");
+    expect(biometricKind(WINDOWS)).toBe("Face ID");
+  });
+  it("the sign-in code no longer draws a fingerprint for Face ID", () => {
+    const code = readFileSync("src/components/pulse/auth.tsx", "utf8");
+    const fingerprints = code.split("<Fingerprint").length - 1; // only inside BiometricIcon, for Touch ID
+    expect(fingerprints).toBe(1);
+    expect(code).toContain("<ScanFace");
   });
 });

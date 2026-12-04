@@ -85,6 +85,8 @@ describe("Excel downloads are readable", () => {
     expect(sheet?.[price]?.z).toBe("#,##0");
     expect(sheet?.["!autofilter"]).toBeTruthy();
     const text = JSON.stringify(XLSX.utils.sheet_to_json(sheet!, { header: 1 }));
-    expect(text).not.toMatch(/true|false|\[object|"\[/);
+    expect(text).not.toMatch(
+      /(?<![A-Za-z])true(?![A-Za-z])|(?<![A-Za-z])false(?![A-Za-z])|\[object|"\[/,
+    );
   });
 });

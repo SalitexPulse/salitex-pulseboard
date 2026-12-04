@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Fingerprint,
+  ScanFace,
   Delete,
   X,
   ShieldCheck,
@@ -17,6 +18,12 @@ import { Button } from "@/components/ui/button";
 import { BrandMark } from "./brand";
 import { Bouquet, LoginBackdrop, LOGIN_PHONE_STYLE, LOGIN_THEME } from "./login-scene";
 import * as api from "@/data/api";
+/** "Face ID" everywhere except a Mac, which has Touch ID. (An iPhone's browser string also contains "Mac", so check it first.) */
+export const biometricKind = (ua: string = navigator.userAgent): "Face ID" | "Touch ID" =>
+  /iPhone|iPad|iPod/.test(ua) ? "Face ID" : /Macintosh/.test(ua) ? "Touch ID" : "Face ID";
+export function BiometricIcon({ size = 24 }: { size?: number }) {
+  return biometricKind() === "Touch ID" ? <Fingerprint size={size} /> : <ScanFace size={size} />;
+}
 export async function biometricAvailable() {
   try {
     return (
@@ -237,7 +244,7 @@ export function Login({ onLogin }: { onLogin: (owner: api.Owner) => void }) {
               onClick={() => void face()}
               disabled={now < lockUntil}
             >
-              <Fingerprint /> {/Mac/.test(navigator.userAgent) ? "Touch ID" : "Face ID"}
+              <BiometricIcon /> {biometricKind()}
             </Button>
           )}
           <PinKeys
@@ -264,8 +271,8 @@ export function Login({ onLogin }: { onLogin: (owner: api.Owner) => void }) {
             <>
               <p>Use this device to confirm it’s you.</p>
               <Button className="pulse-button" onClick={() => void face(true)}>
-                <Fingerprint />
-                Use Face ID
+                <BiometricIcon />
+                Use {biometricKind()}
               </Button>
             </>
           ) : (
@@ -335,7 +342,7 @@ export function Sheet({
 }
 export function BiometricPrompt({ onClose }: { onClose: () => void }) {
   return (
-    <Sheet title="Open with Face ID next time?" onClose={onClose}>
+    <Sheet title={`Open with ${biometricKind()} next time?`} onClose={onClose}>
       <p>Just you. Just this device.</p>
       <Button
         className="pulse-button w-full"
@@ -345,8 +352,8 @@ export function BiometricPrompt({ onClose }: { onClose: () => void }) {
             .catch((e) => toast.error(e instanceof Error ? e.message : "Could not enable Face ID"))
         }
       >
-        <Fingerprint />
-        Yes, enable Face ID
+        <BiometricIcon />
+        Yes, enable {biometricKind()}
       </Button>
       <Button
         variant="link"
