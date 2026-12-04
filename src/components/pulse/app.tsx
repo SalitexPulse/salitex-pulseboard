@@ -340,7 +340,7 @@ export function PulseApp({ screen = "today" }: { screen?: string }) {
                 {owner.view === "ecommerce" &&
                 ["today", "sales", "ads", "bestsellers", "stock"].includes(activeScreen) ? (
                   <ReportChip />
-                ) : (
+                ) : activeScreen === "settings" ? null : (
                   <span className="chip sample-chip">SAMPLE DATA</span>
                 )}
               </div>

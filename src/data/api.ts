@@ -1,4 +1,5 @@
 import sample from "./sample.json";
+import { biometric } from "@/lib/pulse/biometric";
 export type Owner = {
   name: "Basit" | "Ahmed";
   view: "ecommerce" | "business";
@@ -41,11 +42,20 @@ export const getOrders = async (filters: Record<string, string> = {}) => {
 };
 export const getReports = async () => sample.reports;
 export type EcomSettings = (typeof sample)["settings"]["settings"];
+/** Where the first demo kept Basit's targets (in his browser). They now live on the server; anything found here is moved once. */
 const ECOM_KEY = "pulse-ecom-settings";
-export const ecomSettings = (): EcomSettings => ({
-  ...sample.settings.settings,
-  ...read<Partial<EcomSettings>>(ECOM_KEY, {}),
-});
+/** Last targets loaded from the server: a read-only copy so the cards still use them offline. */
+const TARGETS_CACHE = "pulse-targets";
+let lastTargets: EcomSettings | null = null;
+const withDefaults = (s: Partial<EcomSettings>) =>
+  ({ ...sample.settings.settings, ...s }) as EcomSettings;
+export const ecomSettings = (): EcomSettings =>
+  withDefaults(lastTargets ?? read<Partial<EcomSettings>>(TARGETS_CACHE, {}));
+const keepTargets = (s: EcomSettings) => {
+  lastTargets = s;
+  store.set(TARGETS_CACHE, JSON.stringify(s));
+  return s;
+};
 /** Basit's targets (same limits as the server's server/ecom/settings.js). */
 export const ECOM_RULES = {
   dailySalesTarget: [100_000, 100_000_000],
@@ -77,13 +87,59 @@ export function cleanEcomSettings(
   if (out.coverAmberDays < out.coverRedDays) out.coverAmberDays = out.coverRedDays;
   return { value: out };
 }
+let migrated = false;
+/** Targets saved in the browser by the first demo: send them to the server once, then forget them. */
+async function migrateLocalTargets(server: EcomSettings) {
+  if (migrated) return;
+  migrated = true;
+  const local = read<Partial<EcomSettings>>(ECOM_KEY, {});
+  const changed = (Object.keys(ECOM_RULES) as (keyof typeof ECOM_RULES)[]).filter(
+    (k) => local[k] !== undefined && local[k] !== server[k],
+  );
+  try {
+    if (changed.length) {
+      // cleaned against the server's values, so a "low" limit above the amber limit moves the amber limit with it
+      const cleaned = cleanEcomSettings(
+        Object.fromEntries(changed.map((k) => [k, local[k]])) as Partial<EcomSettings>,
+        server,
+      );
+      if ("value" in cleaned) {
+        const r = await call<{ settings: Partial<EcomSettings> }>(
+          "PUT",
+          "/api/ecom/settings",
+          cleaned.value,
+        );
+        keepTargets(withDefaults(r.settings));
+      }
+    }
+    store.del(ECOM_KEY);
+  } catch {
+    migrated = false; // try again the next time the settings load
+  }
+}
+/** Basit's targets from the server. Offline or on a hiccup: the last ones loaded (or the built-in defaults). */
+export const getSettings = async () => {
+  try {
+    const r = await call<{ settings: Partial<EcomSettings> }>("GET", "/api/ecom/settings");
+    const settings = keepTargets(withDefaults(r.settings));
+    void migrateLocalTargets(settings);
+    return { ...sample.settings, settings };
+  } catch {
+    return { ...sample.settings, settings: ecomSettings() };
+  }
+};
 export async function saveEcomSettings(input: Partial<EcomSettings>) {
+  if (typeof navigator !== "undefined" && !navigator.onLine)
+    throw new ApiError("Connect to save", 0);
   const cleaned = cleanEcomSettings(input, ecomSettings());
   if ("error" in cleaned) throw new Error(cleaned.error);
-  localStorage.setItem(ECOM_KEY, JSON.stringify(cleaned.value));
-  return { settings: cleaned.value };
+  const r = await call<{ settings: Partial<EcomSettings> }>(
+    "PUT",
+    "/api/ecom/settings",
+    cleaned.value,
+  );
+  return { settings: keepTargets(withDefaults(r.settings)) };
 }
-export const getSettings = async () => ({ ...sample.settings, settings: ecomSettings() });
 /** Best-seller cover colour from Basit's own limit: red under the limit, amber under the amber limit. */
 export const coverState = (days: number | null, red: number, amber: number) =>
   days == null ? "none" : days < red ? "red" : days < amber ? "amber" : "green";
@@ -139,6 +195,7 @@ export function clearDeviceData() {
   for (const k of [
     HINT,
     "pulse-cache",
+    "pulse-targets",
     "pulse-session",
     "pulse-pins",
     "pulse-devices",
@@ -320,7 +377,9 @@ export async function passkeyLogin(): Promise<Owner> {
     response = await startAuthentication({ optionsJSON });
   } catch (e) {
     throw new ApiError(
-      cancelled(e) ? "Face ID cancelled" : "Face ID unavailable on this device",
+      cancelled(e)
+        ? `${biometric().label} cancelled`
+        : `${biometric().label} unavailable on this device`,
       0,
     );
   }
@@ -347,7 +406,9 @@ export async function passkeyRegister(pin: string | undefined, deviceName: strin
     response = await startRegistration({ optionsJSON });
   } catch (e) {
     throw new ApiError(
-      cancelled(e) ? "Face ID cancelled" : "Face ID unavailable on this device",
+      cancelled(e)
+        ? `${biometric().label} cancelled`
+        : `${biometric().label} unavailable on this device`,
       0,
     );
   }

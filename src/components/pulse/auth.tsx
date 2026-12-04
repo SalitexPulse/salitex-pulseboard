@@ -1,28 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import {
-  Fingerprint,
-  ScanFace,
-  Delete,
-  X,
-  ShieldCheck,
-  Check,
-  Smartphone,
-  Trash2,
-  Plus,
-  Wifi,
-  Pencil,
-  LockKeyhole,
-} from "lucide-react";
+import { Fingerprint, ScanFace, Delete, X, Check, Trash2, Wifi, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { BrandMark } from "./brand";
-import { Bouquet, LoginBackdrop, LOGIN_PHONE_STYLE, LOGIN_THEME } from "./login-scene";
+import { LoginBackdrop, LOGIN_GLASS, RefractDefs, refractionSupported } from "./login-scene";
 import * as api from "@/data/api";
-/** "Face ID" everywhere except a Mac, which has Touch ID. (An iPhone's browser string also contains "Mac", so check it first.) */
-export const biometricKind = (ua: string = navigator.userAgent): "Face ID" | "Touch ID" =>
-  /iPhone|iPad|iPod/.test(ua) ? "Face ID" : /Macintosh/.test(ua) ? "Touch ID" : "Face ID";
+import { biometric } from "@/lib/pulse/biometric";
+/** The face-scan icon for Face ID, the fingerprint for everything else (Touch ID, Windows Hello, Android). */
 export function BiometricIcon({ size = 24 }: { size?: number }) {
-  return biometricKind() === "Touch ID" ? <Fingerprint size={size} /> : <ScanFace size={size} />;
+  return biometric().icon === "face" ? <ScanFace size={size} /> : <Fingerprint size={size} />;
 }
 export async function biometricAvailable() {
   try {
@@ -37,15 +23,10 @@ export async function biometricAvailable() {
 export async function biometricSignIn() {
   return api.passkeyLogin();
 }
-const deviceName = () =>
-  /iPhone|iPad/.test(navigator.userAgent)
-    ? "iPhone"
-    : /Mac/.test(navigator.userAgent)
-      ? "MacBook"
-      : "This device";
 export async function registerBiometric(pin?: string) {
-  await api.passkeyRegister(pin, deviceName());
-  toast.success("Face ID is on");
+  const b = biometric();
+  await api.passkeyRegister(pin, b.deviceName);
+  toast.success(`${b.label} is on`);
 }
 export function OfflineFirst({ retry }: { retry: () => void }) {
   return (
@@ -74,18 +55,29 @@ export function pinKeyFor(e: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" |
   if (e.key === "Enter") return "enter";
   return null;
 }
+/** How long the wrong-PIN shake lasts before the digits clear (keep in step with `pin-shake` in styles.css). */
+export const SHAKE_MS = 520;
 export function PinKeys({
   pin,
   onDigit,
   onDelete,
   onEnter,
   disabled = false,
+  shake = 0,
+  wrong = false,
+  status,
 }: {
   pin: string;
   onDigit: (digit: string) => void;
   onDelete: () => void;
   onEnter?: () => void;
   disabled?: boolean;
+  /** Count of wrong tries: every change shakes the row of dots (only the dots, like Apple). */
+  shake?: number;
+  /** While true the dots show red (the typed PIN was wrong). */
+  wrong?: boolean;
+  /** A line under the dots (errors, lock countdown). Kept in its own reserved space so nothing jumps. */
+  status?: ReactNode;
 }) {
   const [pressed, setPressed] = useState("");
   const latest = useRef({ pin, onDigit, onDelete, onEnter, disabled });
@@ -118,11 +110,16 @@ export function PinKeys({
   }, []);
   return (
     <>
-      <div className="pin-dots" aria-label={`${pin.length} of 6 digits entered`}>
+      <div
+        key={shake}
+        className={`pin-dots ${shake ? "pin-shake" : ""} ${wrong ? "wrong" : ""}`}
+        aria-label={`${pin.length} of 6 digits entered`}
+      >
         {Array.from({ length: 6 }, (_, i) => (
           <i key={i} className={i < pin.length ? "filled" : ""} />
         ))}
       </div>
+      {status !== undefined && <div className="pin-status">{status}</div>}
       <div className="pin-keypad">
         {["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "delete"].map((key, i) =>
           key === "" ? (
@@ -145,16 +142,15 @@ export function PinKeys({
   );
 }
 export function Login({ onLogin }: { onLogin: (owner: api.Owner) => void }) {
-  const [theme, phoneStyle] = (() => {
-    const q = new URLSearchParams(window.location.search);
-    return [
-      q.get("login") === "emerald" ? "emerald" : q.get("login") === "rose" ? "rose" : LOGIN_THEME,
-      q.get("login-phone") === "current" ? "current" : LOGIN_PHONE_STYLE,
-    ];
+  const glass = (() => {
+    const q = new URLSearchParams(window.location.search).get("glass");
+    return q === "frame" || q === "thick" ? q : LOGIN_GLASS;
   })();
+  const [refract] = useState(() => refractionSupported());
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
   const [attempts, setAttempts] = useState(0);
+  const [wrong, setWrong] = useState(false);
   const [lockUntil, setLockUntil] = useState(0);
   const [now, setNow] = useState(Date.now());
   const [available, setAvailable] = useState(false);
@@ -182,16 +178,25 @@ export function Login({ onLogin }: { onLogin: (owner: api.Owner) => void }) {
       setError("");
       onLogin(owner);
     } catch (e) {
-      setAttempts((n) => n + 1);
+      let message: string;
       if (e instanceof api.ApiError && e.status === 423) {
         const minutes = Number(e.data["minutes"]) || 15;
         setLockUntil(Date.now() + minutes * 60_000);
-        setError(`Try again in ${minutes} min`);
+        message = `Try again in ${minutes} min`;
       } else if (e instanceof api.ApiError && e.status === 401) {
         const left = Number(e.data["left"]);
-        setError(Number.isFinite(left) ? `Incorrect PIN · ${left} tries left` : "Incorrect PIN");
-      } else setError(e instanceof Error ? e.message : "Could not sign in");
-      setPin("");
+        message = Number.isFinite(left) ? `Incorrect PIN · ${left} tries left` : "Incorrect PIN";
+      } else message = e instanceof Error ? e.message : "Could not sign in";
+      // Apple-style: the row of dots shakes red, the phone buzzes, then the digits clear
+      setAttempts((n) => n + 1);
+      setWrong(true);
+      navigator.vibrate?.([40, 30, 40]);
+      setError("");
+      setTimeout(() => setError(message), 40); // cleared first, so a screen reader reads every wrong try again
+      setTimeout(() => {
+        setWrong(false);
+        setPin("");
+      }, SHAKE_MS);
     } finally {
       setBusy(false);
     }
@@ -210,60 +215,44 @@ export function Login({ onLogin }: { onLogin: (owner: api.Owner) => void }) {
         setReset(true);
       } else onLogin(owner);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Face ID unavailable");
+      toast.error(e instanceof Error ? e.message : `${biometric().label} unavailable`);
     }
   };
   return (
-    <div className="auth-stage" data-theme={theme} data-phone={phoneStyle}>
+    <div className="auth-stage" data-glass={glass} data-refract={refract ? "on" : "off"}>
+      <RefractDefs />
       <LoginBackdrop />
-      <div className={`auth-split ${error ? "auth-shake" : ""}`} key={attempts}>
-        <svg
-          className="auth-curve"
-          viewBox="0 0 100 100"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <path d="M0,0 H55 C63,19 41,35 53,55 C64,76 50,90 58,100 H0 Z" />
-        </svg>
-        <section className="auth-light">
-          <BrandMark size="lg" />
-          <Bouquet />
-          <p className="auth-tagline">A quiet moment. A clear picture.</p>
-        </section>
-        <section className="auth-form">
-          <h2>{now < lockUntil ? "A little pause" : "Welcome back"}</h2>
-          <p className="auth-sub">
-            {now < lockUntil
-              ? `Try again in ${Math.ceil((lockUntil - now) / 1000)} seconds`
-              : "Enter your 6-digit PIN"}
-          </p>
-          {available && (
-            <Button
-              variant="outline"
-              className="pulse-button auth-face"
-              onClick={() => void face()}
-              disabled={now < lockUntil}
-            >
-              <BiometricIcon /> {biometricKind()}
-            </Button>
-          )}
-          <PinKeys
-            pin={pin}
-            onDigit={digit}
-            onDelete={() => setPin((p) => p.slice(0, -1))}
-            onEnter={() => void submit(pin)}
-            disabled={busy || now < lockUntil || forgot || reset}
-          />
-          <div className="auth-error" aria-live="polite">
-            {error}
-          </div>
-          <Button variant="link" size="sm" className="auth-forgot" onClick={() => setForgot(true)}>
-            Forgot PIN?
+      <div className="lg-signin glass-lg">
+        <BrandMark size="lg" />
+        <h2>{now < lockUntil ? "A little pause" : "Welcome back"}</h2>
+        {available && (
+          <Button
+            variant="outline"
+            className="pulse-button lg-face"
+            onClick={() => void face()}
+            disabled={now < lockUntil}
+          >
+            <BiometricIcon /> {biometric().label}
           </Button>
-          <div className="auth-meta">
-            <ShieldCheck size={12} className="inline mr-1" /> Salitex Pulse · Confidential
-          </div>
-        </section>
+        )}
+        <PinKeys
+          pin={pin}
+          onDigit={digit}
+          onDelete={() => setPin((p) => p.slice(0, -1))}
+          onEnter={() => void submit(pin)}
+          disabled={busy || wrong || now < lockUntil || forgot || reset}
+          shake={attempts}
+          wrong={wrong}
+          status={
+            <span className="auth-error" aria-live="polite">
+              {error ||
+                (now < lockUntil ? `Try again in ${Math.ceil((lockUntil - now) / 1000)} s` : "")}
+            </span>
+          }
+        />
+        <Button variant="link" size="sm" className="lg-forgot" onClick={() => setForgot(true)}>
+          Forgot PIN?
+        </Button>
       </div>
       {forgot && (
         <Sheet title="Forgot your PIN?" onClose={() => setForgot(false)}>
@@ -272,7 +261,7 @@ export function Login({ onLogin }: { onLogin: (owner: api.Owner) => void }) {
               <p>Use this device to confirm it’s you.</p>
               <Button className="pulse-button" onClick={() => void face(true)}>
                 <BiometricIcon />
-                Use {biometricKind()}
+                Use {biometric().label}
               </Button>
             </>
           ) : (
@@ -342,18 +331,22 @@ export function Sheet({
 }
 export function BiometricPrompt({ onClose }: { onClose: () => void }) {
   return (
-    <Sheet title={`Open with ${biometricKind()} next time?`} onClose={onClose}>
+    <Sheet title={`Open with ${biometric().label} next time?`} onClose={onClose}>
       <p>Just you. Just this device.</p>
       <Button
         className="pulse-button w-full"
         onClick={() =>
           void registerBiometric()
             .then(onClose)
-            .catch((e) => toast.error(e instanceof Error ? e.message : "Could not enable Face ID"))
+            .catch((e) =>
+              toast.error(
+                e instanceof Error ? e.message : `Could not turn on ${biometric().label}`,
+              ),
+            )
         }
       >
         <BiometricIcon />
-        Yes, enable {biometricKind()}
+        Yes, turn on {biometric().label}
       </Button>
       <Button
         variant="link"
@@ -482,6 +475,7 @@ export function Security() {
   const [change, setChange] = useState(false);
   const [adding, setAdding] = useState(false);
   const [pin, setPin] = useState("");
+  const owner = api.getSavedOwner();
   useEffect(() => {
     setList(api.devices());
     void biometricAvailable().then(setAvailable);
@@ -496,23 +490,41 @@ export function Security() {
       setPin("");
     }
   };
+  const signOut = async () => {
+    await api.logout();
+    window.dispatchEvent(new Event("pulse:signed-out"));
+  };
   return (
     <>
-      <div className="section-title">
-        <h2>Security</h2>
-        <ShieldCheck size={23} className="text-primary" />
+      <div className="settings-row">
+        <strong>{owner?.name}</strong>
+        <Button variant="outline" size="sm" className="pulse-button" onClick={() => void signOut()}>
+          Sign out
+        </Button>
       </div>
-      <h3>Face ID devices</h3>
+      <div className="settings-row">
+        <p>PIN</p>
+        <Button
+          variant="outline"
+          size="sm"
+          className="pulse-button"
+          onClick={() => setChange(true)}
+        >
+          Change PIN
+        </Button>
+      </div>
       {list
-        .filter((d) => d.owner === api.getSavedOwner()?.name)
+        .filter((d) => d.owner === owner?.name)
         .map((d) => (
-          <div className="security-row" key={d.id}>
-            <Smartphone className="text-muted-foreground" />
-            <div className="security-text">
+          <div className="settings-row" key={d.id}>
+            <div className="settings-text">
               <strong>{d.name}</strong>
               <small>
-                Added {new Date(d.addedAt).toLocaleDateString()} · last used{" "}
-                {new Date(d.lastUsed).toLocaleDateString()}
+                Added{" "}
+                {new Date(d.addedAt).toLocaleDateString("en-GB", {
+                  day: "numeric",
+                  month: "short",
+                })}
               </small>
             </div>
             <Button
@@ -525,37 +537,23 @@ export function Security() {
             </Button>
           </div>
         ))}
-      {!list.length && <p className="muted my-5">No devices added yet</p>}
-      <Button
-        variant="outline"
-        className="pulse-button mt-5"
-        disabled={!available}
-        onClick={() => {
-          const owner = api.getSavedOwner();
-          if (owner && api.withinTenMinutes(owner.signedAt)) void add();
-          else setAdding(true);
-        }}
-      >
-        <Plus />
-        Add this device
-      </Button>
-      {!available && <p className="muted mt-3">Face ID isn’t available on this device</p>}
-      <div className="security-row mt-5">
-        <LockKeyhole />
-        <div className="security-text">
-          <strong>Sign-in PIN</strong>
-          <small>Six digits, known only to you</small>
+      {available && (
+        <div className="settings-row">
+          <p>{biometric().label}</p>
+          <Button
+            variant="outline"
+            size="sm"
+            className="pulse-button"
+            onClick={() => {
+              if (owner && api.withinTenMinutes(owner.signedAt)) void add();
+              else setAdding(true);
+            }}
+          >
+            Add this device
+          </Button>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          className="pulse-button"
-          onClick={() => setChange(true)}
-        >
-          Change PIN
-        </Button>
-      </div>
-      {change && <ChangePin onClose={() => setChange(false)} onComplete={() => setChange(false)} />}{" "}
+      )}
+      {change && <ChangePin onClose={() => setChange(false)} onComplete={() => setChange(false)} />}
       {adding && (
         <Sheet title="Confirm your PIN" onClose={() => setAdding(false)}>
           <PinKeys
@@ -569,7 +567,6 @@ export function Security() {
           />
         </Sheet>
       )}
-      <p className="auth-meta">Device security is simulated in this demo.</p>
     </>
   );
 }

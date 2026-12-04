@@ -25,9 +25,12 @@ export default defineConfig({
         devOptions: { enabled: false },
         includeAssets: [
           "favicon.svg",
+          "favicon-32.png",
+          "apple-touch-icon.png",
           "salitex-logo.svg",
           "icon-192.png",
           "icon-512.png",
+          "icon-maskable-512.png",
           "manifest.webmanifest",
         ],
         workbox: {

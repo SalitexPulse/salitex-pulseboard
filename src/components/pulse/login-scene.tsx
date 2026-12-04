@@ -16,31 +16,27 @@ export function Leaf({ className, style }: { className?: string; style?: CSSProp
   );
 }
 
-export type LoginTheme = "rose" | "emerald";
-/** Laptop sign-in panel colour (Huzaifah picks one). `?login=emerald` previews the other. */
-export const LOGIN_THEME: LoginTheme = "rose";
-/** Phone: keypad on frosted glass over a live background (decided 3 Dec). "current" = plain card, still background. */
-export const LOGIN_PHONE_STYLE: "glass-live" | "current" = "glass-live";
+/** Glass variant for the sign-in card (Huzaifah picks): "thick" = bright rim and inner glow, "frame" = hairline edge. `?glass=frame` previews B. */
+export type LoginGlass = "thick" | "frame";
+export const LOGIN_GLASS: LoginGlass = "thick";
 
-const TINTS = [
-  "oklch(0.62 0.2 5)", // rose
-  "oklch(0.82 0.15 80)", // saffron
-  "oklch(0.62 0.12 165)", // emerald
-  "oklch(0.5 0.14 320)", // plum
-  "oklch(0.86 0.07 10)", // blush
-];
-const seeded = (seed: number) => {
-  let s = seed;
-  return () => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return s / 2 ** 32;
-  };
-};
-type Item = {
-  kind: "leaf" | "bubble";
-  x: number;
-  y: number;
+type Sphere = {
+  kind: "sphere";
+  tone: "blush" | "peach" | "mint";
   size: number;
+  left: string;
+  top: string;
+  depth: number;
+  dur: number;
+  delay: number;
+  dx: number;
+  dy: number;
+};
+type Leafy = {
+  kind: "leaf";
+  size: number;
+  left: string;
+  top: string;
   depth: number;
   dur: number;
   delay: number;
@@ -50,45 +46,271 @@ type Item = {
   tint: string;
   o: number;
 };
-/** A fixed, repeatable layout, so the scene looks the same on every visit. Counts stay small: laptop 26, phone 11. */
-function layout(bubbles: number, leaves: number, edges = false): Item[] {
-  const r = seeded(bubbles * 131 + leaves);
-  const spot = () => (edges ? (r() < 0.5 ? r() * 16 : 84 + r() * 16) : r() * 100);
-  const out: Item[] = [];
-  for (let i = 0; i < bubbles; i++)
-    out.push({
-      kind: "bubble",
-      x: r() * 100,
-      y: spot(),
-      size: 90 + r() * 230,
-      depth: 3 + r() * 3,
-      dur: 28 + r() * 32,
-      delay: -r() * 40,
-      rot: 0,
-      dx: (r() - 0.5) * 60,
-      dy: (r() - 0.5) * 70,
-      tint: TINTS[i % TINTS.length]!,
-      o: 0.16 + r() * 0.18,
-    });
-  for (let i = 0; i < leaves; i++)
-    out.push({
-      kind: "leaf",
-      x: r() * 100,
-      y: spot(),
-      size: 26 + r() * 84,
-      depth: 6 + r() * 8,
-      dur: 20 + r() * 26,
-      delay: -r() * 30,
-      rot: (r() - 0.5) * 80,
-      dx: (r() - 0.5) * 50,
-      dy: (r() - 0.5) * 60,
-      tint: TINTS[(i + 1) % TINTS.length]!,
-      o: 0.1 + r() * 0.2,
-    });
-  return out;
-}
-const LAPTOP = layout(8, 18);
-const PHONE = layout(4, 7, true);
+type Item = Sphere | Leafy;
+
+const ROSE = "oklch(0.62 0.2 5)";
+const SAFFRON = "oklch(0.8 0.15 80)";
+const MINT = "oklch(0.7 0.11 165)";
+const PLUM = "oklch(0.5 0.14 320)";
+
+/** Laptop: 4 spheres + 8 leaves. One big sphere half behind the card's top-right corner, one peeking out bottom-left. */
+const LAPTOP: Item[] = [
+  {
+    kind: "sphere",
+    tone: "blush",
+    size: 380,
+    left: "calc(50% + 110px)",
+    top: "calc(50% - 400px)",
+    depth: 5,
+    dur: 34,
+    delay: -6,
+    dx: -14,
+    dy: 12,
+  },
+  {
+    kind: "sphere",
+    tone: "mint",
+    size: 300,
+    left: "calc(50% - 560px)",
+    top: "calc(50% + 190px)",
+    depth: 4,
+    dur: 40,
+    delay: -14,
+    dx: 16,
+    dy: -10,
+  },
+  {
+    kind: "sphere",
+    tone: "peach",
+    size: 190,
+    left: "calc(50% + 330px)",
+    top: "calc(50% + 150px)",
+    depth: 6,
+    dur: 28,
+    delay: -3,
+    dx: -10,
+    dy: 14,
+  },
+  {
+    kind: "sphere",
+    tone: "blush",
+    size: 130,
+    left: "calc(50% - 470px)",
+    top: "calc(50% - 330px)",
+    depth: 7,
+    dur: 24,
+    delay: -9,
+    dx: 12,
+    dy: 10,
+  },
+  {
+    kind: "leaf",
+    size: 74,
+    left: "calc(50% - 330px)",
+    top: "calc(50% - 300px)",
+    depth: 12,
+    dur: 26,
+    delay: -4,
+    rot: -24,
+    dx: 12,
+    dy: 16,
+    tint: ROSE,
+    o: 0.5,
+  },
+  {
+    kind: "leaf",
+    size: 52,
+    left: "calc(50% + 300px)",
+    top: "calc(50% - 150px)",
+    depth: 10,
+    dur: 22,
+    delay: -11,
+    rot: 28,
+    dx: -14,
+    dy: 10,
+    tint: SAFFRON,
+    o: 0.6,
+  },
+  {
+    kind: "leaf",
+    size: 90,
+    left: "calc(50% + 250px)",
+    top: "calc(50% + 300px)",
+    depth: 12,
+    dur: 30,
+    delay: -7,
+    rot: -10,
+    dx: 10,
+    dy: -14,
+    tint: MINT,
+    o: 0.5,
+  },
+  {
+    kind: "leaf",
+    size: 44,
+    left: "calc(50% - 430px)",
+    top: "calc(50% + 20px)",
+    depth: 9,
+    dur: 20,
+    delay: -2,
+    rot: 14,
+    dx: 14,
+    dy: 12,
+    tint: PLUM,
+    o: 0.4,
+  },
+  {
+    kind: "leaf",
+    size: 60,
+    left: "calc(50% - 250px)",
+    top: "calc(50% + 360px)",
+    depth: 11,
+    dur: 27,
+    delay: -13,
+    rot: 32,
+    dx: -12,
+    dy: -12,
+    tint: ROSE,
+    o: 0.45,
+  },
+  {
+    kind: "leaf",
+    size: 36,
+    left: "calc(50% + 120px)",
+    top: "calc(50% - 340px)",
+    depth: 8,
+    dur: 18,
+    delay: -5,
+    rot: -30,
+    dx: 10,
+    dy: 14,
+    tint: MINT,
+    o: 0.55,
+  },
+  {
+    kind: "leaf",
+    size: 48,
+    left: "calc(50% + 440px)",
+    top: "calc(50% - 20px)",
+    depth: 10,
+    dur: 25,
+    delay: -9,
+    rot: 8,
+    dx: -10,
+    dy: 12,
+    tint: SAFFRON,
+    o: 0.45,
+  },
+  {
+    kind: "leaf",
+    size: 40,
+    left: "calc(50% - 60px)",
+    top: "calc(50% + 400px)",
+    depth: 9,
+    dur: 23,
+    delay: -1,
+    rot: -18,
+    dx: 12,
+    dy: -10,
+    tint: PLUM,
+    o: 0.35,
+  },
+];
+/** Phone: 3 spheres + 4 leaves, at the edges of the screen (battery friendly, no mouse). */
+const PHONE: Item[] = [
+  {
+    kind: "sphere",
+    tone: "blush",
+    size: 190,
+    left: "calc(50% + 50px)",
+    top: "-70px",
+    depth: 0,
+    dur: 36,
+    delay: -6,
+    dx: -10,
+    dy: 8,
+  },
+  {
+    kind: "sphere",
+    tone: "mint",
+    size: 170,
+    left: "-60px",
+    top: "calc(100% - 120px)",
+    depth: 0,
+    dur: 42,
+    delay: -14,
+    dx: 10,
+    dy: -8,
+  },
+  {
+    kind: "sphere",
+    tone: "peach",
+    size: 110,
+    left: "calc(100% - 70px)",
+    top: "calc(100% - 200px)",
+    depth: 0,
+    dur: 32,
+    delay: -3,
+    dx: -8,
+    dy: 10,
+  },
+  {
+    kind: "leaf",
+    size: 70,
+    left: "-14px",
+    top: "70px",
+    depth: 0,
+    dur: 28,
+    delay: -4,
+    rot: -24,
+    dx: 8,
+    dy: 12,
+    tint: ROSE,
+    o: 0.55,
+  },
+  {
+    kind: "leaf",
+    size: 56,
+    left: "calc(100% - 46px)",
+    top: "26%",
+    depth: 0,
+    dur: 24,
+    delay: -11,
+    rot: 28,
+    dx: -8,
+    dy: 10,
+    tint: SAFFRON,
+    o: 0.65,
+  },
+  {
+    kind: "leaf",
+    size: 80,
+    left: "calc(100% - 90px)",
+    top: "calc(100% - 70px)",
+    depth: 0,
+    dur: 30,
+    delay: -7,
+    rot: -10,
+    dx: 8,
+    dy: -10,
+    tint: MINT,
+    o: 0.55,
+  },
+  {
+    kind: "leaf",
+    size: 46,
+    left: "6px",
+    top: "62%",
+    depth: 0,
+    dur: 22,
+    delay: -2,
+    rot: 14,
+    dx: 10,
+    dy: 8,
+    tint: PLUM,
+    o: 0.4,
+  },
+];
 
 function Scene({ items, className }: { items: Item[]; className: string }) {
   return (
@@ -99,8 +321,8 @@ function Scene({ items, className }: { items: Item[]; className: string }) {
           key={i}
           style={
             {
-              left: `${it.x}%`,
-              top: `${it.y}%`,
+              left: it.left,
+              top: it.top,
               width: it.size,
               height: it.kind === "leaf" ? it.size * 0.72 : it.size,
               "--depth": it.depth,
@@ -108,17 +330,17 @@ function Scene({ items, className }: { items: Item[]; className: string }) {
           }
         >
           <i
-            className={`ls-body ls-${it.kind}`}
+            className={`ls-body ${it.kind === "sphere" ? `ls-sphere sph-${it.tone}` : "ls-leaf"}`}
             style={
               {
-                "--tint": it.tint,
-                "--o": it.o,
                 "--dur": `${it.dur}s`,
                 "--delay": `${it.delay}s`,
-                "--rot": `${it.rot}deg`,
                 "--dx": `${it.dx}px`,
                 "--dy": `${it.dy}px`,
-              } as CSSProperties
+                ...(it.kind === "leaf"
+                  ? { "--tint": it.tint, "--o": it.o, "--rot": `${it.rot}deg` }
+                  : { "--rot": "0deg" }),
+              } as unknown as CSSProperties
             }
           >
             {it.kind === "leaf" ? <Leaf /> : null}
@@ -129,7 +351,7 @@ function Scene({ items, className }: { items: Item[]; className: string }) {
   );
 }
 
-/** Live background: drifting leaves and bubbles. Laptop: 26 items and a gentle mouse parallax. Phone: 11 items, no mouse. */
+/** Live background: floating spheres and leaves. Laptop gets a gentle mouse parallax; phone only floats. */
 export function LoginBackdrop() {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -179,38 +401,42 @@ export function LoginBackdrop() {
   );
 }
 
-/** The brand side of the card: a bouquet of leaves in our tints. */
-export function Bouquet() {
-  // every leaf grows from the same base point; the angle is how far it leans (degrees, 0 = pointing right, 90 = up)
-  const fan = [
-    { up: 168, s: 0.8, c: 2 },
-    { up: 146, s: 1.05, c: 0 },
-    { up: 124, s: 1.28, c: 1 },
-    { up: 102, s: 1.42, c: 3 },
-    { up: 80, s: 1.3, c: 0 },
-    { up: 58, s: 1.1, c: 2 },
-    { up: 36, s: 0.85, c: 4 },
-    { up: 112, s: 0.8, c: 4 },
-    { up: 70, s: 0.78, c: 1 },
-  ];
+/** Chromium can bend what is behind the glass (SVG displacement inside backdrop-filter). Other browsers get plain blur. */
+export function refractionSupported() {
+  if (typeof CSS === "undefined" || !CSS.supports) return false;
+  const chromium = (
+    navigator as Navigator & { userAgentData?: { brands?: { brand: string }[] } }
+  ).userAgentData?.brands?.some((b) => /Chromium/i.test(b.brand));
+  return Boolean(chromium) && CSS.supports("backdrop-filter", "url(#lg-refract)");
+}
+/** The hidden SVG filter the glass card refers to. */
+export function RefractDefs() {
   return (
-    <div className="bouquet" aria-hidden="true">
-      <span className="bouquet-blob" />
-      {fan.map((l, i) => (
-        <Leaf
-          key={i}
-          className="bouquet-leaf"
-          style={
-            {
-              color: TINTS[l.c],
-              // the leaf points 35 degrees below the horizontal by itself (lower right), so subtract that
-              "--r": `${-l.up - 35}deg`,
-              "--s": l.s,
-              "--i": i,
-            } as CSSProperties
-          }
+    <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true" focusable="false">
+      <filter
+        id="lg-refract"
+        x="-5%"
+        y="-5%"
+        width="110%"
+        height="110%"
+        colorInterpolationFilters="sRGB"
+      >
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency="0.006 0.009"
+          numOctaves="1"
+          seed="7"
+          result="noise"
         />
-      ))}
-    </div>
+        <feGaussianBlur in="noise" stdDeviation="2" result="soft" />
+        <feDisplacementMap
+          in="SourceGraphic"
+          in2="soft"
+          scale="16"
+          xChannelSelector="R"
+          yChannelSelector="G"
+        />
+      </filter>
+    </svg>
   );
 }

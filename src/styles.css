@@ -1290,17 +1290,6 @@ button {
 .pin-checks .valid {
   color: var(--good-ink);
 }
-.auth-shake {
-  animation: shake 0.25s;
-}
-@keyframes shake {
-  25% {
-    transform: translateX(-6px);
-  }
-  75% {
-    transform: translateX(6px);
-  }
-}
 .offline-pill {
   display: flex;
   align-items: center;
@@ -4312,40 +4301,88 @@ a.text-primary,
   }
 }
 
-/* ───────── Sign-in: split card, glass keypad, live leaves (Round 4) ───────── */
+/* ───────── Liquid glass sign-in (Round 5) ───────── */
+:root {
+  --glass-blur: 22px;
+  --glass-saturate: 170%;
+  --glass-fill: linear-gradient(160deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.28));
+  --glass-rim: rgba(255, 255, 255, 0.7);
+  --glass-highlight: radial-gradient(120% 90% at 0% 0%, rgba(255, 255, 255, 0.38), transparent 60%);
+  --glass-edge: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.95),
+    rgba(255, 255, 255, 0.12) 45%,
+    rgba(255, 255, 255, 0.6)
+  );
+  --glass-depth: 0 30px 60px -24px rgba(90, 40, 80, 0.25), 0 8px 20px rgba(90, 40, 80, 0.08);
+  --lg-bg-1: #fdf1f5;
+  --lg-bg-2: #f6f1fb;
+  --lg-bg-3: #ecf8f2;
+  --pin-wrong: #e0486f;
+}
+@media (max-width: 899px) {
+  :root {
+    --glass-blur: 16px;
+  }
+}
+/* the one glass material for big surfaces */
+.glass-lg {
+  position: relative;
+  isolation: isolate;
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  border: 1.5px solid var(--glass-rim);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 0 24px rgba(255, 255, 255, 0.15),
+    var(--glass-depth);
+}
+.glass-lg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--glass-highlight);
+  pointer-events: none;
+}
+.glass-lg::before {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  padding: 2px;
+  background: var(--glass-edge);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+/* Chromium only: the glass bends what is behind it a little */
+.auth-stage[data-refract="on"] .glass-lg {
+  -webkit-backdrop-filter: url(#lg-refract) blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: url(#lg-refract) blur(var(--glass-blur)) saturate(var(--glass-saturate));
+}
+
 .auth-stage {
-  --deep-1: #7b1f4b;
-  --deep-2: #3f1c5c;
-  --af-fg: #fff;
-  --af-muted: rgba(255, 255, 255, 0.76);
-  --af-line: rgba(255, 255, 255, 0.7);
-  --af-fill: #fff;
-  --af-key: rgba(255, 255, 255, 0.12);
-  --af-key-line: rgba(255, 255, 255, 0.3);
-  --af-key-hot: rgba(255, 255, 255, 0.27);
-  --af-error: #ffd3e4;
   position: relative;
   min-height: 100svh;
   display: grid;
   place-items: center;
-  padding: 24px;
+  padding: 16px;
   overflow: hidden;
   isolation: isolate;
   background:
     radial-gradient(
-      1100px 640px at 18% 8%,
-      color-mix(in oklab, var(--deep-1) 78%, black),
+      520px 420px at 12% 6%,
+      color-mix(in oklab, var(--primary) 14%, transparent),
       transparent 70%
     ),
-    linear-gradient(
-      135deg,
-      color-mix(in oklab, var(--deep-2) 72%, black),
-      color-mix(in oklab, var(--deep-1) 58%, black)
-    );
-}
-.auth-stage[data-theme="emerald"] {
-  --deep-1: #1f6b52;
-  --deep-2: #123f3a;
+    linear-gradient(165deg, var(--lg-bg-1), var(--lg-bg-2) 52%, var(--lg-bg-3));
 }
 .login-backdrop {
   position: absolute;
@@ -4375,16 +4412,6 @@ a.text-primary,
   height: 100%;
   animation: ls-drift var(--dur) ease-in-out var(--delay) infinite alternate;
 }
-.ls-bubble {
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 32% 30%,
-    rgba(255, 255, 255, 0.7),
-    color-mix(in oklab, var(--tint) 70%, transparent) 55%,
-    transparent 72%
-  );
-  opacity: calc(var(--o) * 2.1);
-}
 .ls-leaf {
   color: var(--tint);
   opacity: var(--o);
@@ -4394,271 +4421,441 @@ a.text-primary,
   width: 100%;
   height: 100%;
 }
+/* glossy pastel spheres, built from gradients only */
+.ls-sphere {
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 38%),
+    radial-gradient(circle at 70% 78%, var(--sph-shade), transparent 60%),
+    radial-gradient(circle at 50% 50%, var(--sph-light), var(--sph-mid) 80%);
+  box-shadow:
+    inset -14px -18px 40px var(--sph-rim),
+    0 30px 50px -22px var(--sph-floor);
+}
+.sph-blush {
+  --sph-light: #f9dde3;
+  --sph-mid: #e6a5b8;
+  --sph-shade: rgba(170, 70, 105, 0.3);
+  --sph-rim: rgba(160, 60, 95, 0.18);
+  --sph-floor: rgba(140, 50, 80, 0.3);
+}
+.sph-peach {
+  --sph-light: #fdeacf;
+  --sph-mid: #f3b878;
+  --sph-shade: rgba(190, 110, 40, 0.3);
+  --sph-rim: rgba(180, 100, 30, 0.18);
+  --sph-floor: rgba(160, 90, 30, 0.28);
+}
+.sph-mint {
+  --sph-light: #d8f2e6;
+  --sph-mid: #6fbf9a;
+  --sph-shade: rgba(40, 120, 90, 0.3);
+  --sph-rim: rgba(30, 110, 80, 0.18);
+  --sph-floor: rgba(30, 100, 75, 0.26);
+}
 @keyframes ls-drift {
   from {
     transform: translate3d(0, 0, 0) rotate(var(--rot)) scale(1);
   }
   to {
-    transform: translate3d(var(--dx), var(--dy), 0) rotate(calc(var(--rot) + 25deg)) scale(1.08);
+    transform: translate3d(var(--dx), var(--dy), 0) rotate(calc(var(--rot) + 14deg)) scale(1.04);
   }
 }
 .login-backdrop[data-paused] .ls-body {
   animation-play-state: paused;
 }
 
-.auth-split {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  grid-template-columns: 58% 42%;
-  width: min(980px, calc(100vw - 48px));
-  height: min(610px, calc(100svh - 48px));
-  border-radius: 32px;
-  overflow: hidden;
-  background: linear-gradient(135deg, var(--deep-1), var(--deep-2));
-  box-shadow:
-    0 40px 90px -30px rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.25);
-}
-.auth-curve {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 0;
-  filter: drop-shadow(10px 0 22px rgba(20, 0, 20, 0.22));
-}
-.auth-curve path {
-  fill: oklch(0.992 0.006 20);
-}
-.auth-light {
-  position: relative;
-  z-index: 1;
-  padding: 34px 36px;
+/* the card: same on every size */
+.lg-signin {
+  width: min(420px, calc(100vw - 32px));
+  min-height: min(600px, calc(100svh - 32px));
+  padding: 38px 34px 24px;
+  border-radius: 40px;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-}
-.auth-light .brand-mark--lg {
-  align-items: flex-start;
-  width: auto;
-}
-.auth-light .brand-mark--lg img {
-  object-position: left center;
-}
-.auth-tagline {
-  position: absolute;
-  left: 36px;
-  bottom: 28px;
-  font-size: 13px;
-  color: var(--muted-foreground);
-}
-.bouquet {
-  position: absolute;
-  left: 7%;
-  right: 16%;
-  top: 24%;
-  bottom: 16%;
-}
-.bouquet-blob {
-  position: absolute;
-  inset: -4% -2% -2% -4%;
-  border-radius: 46% 54% 50% 50% / 52% 46% 54% 48%;
-  background: radial-gradient(
-    closest-side,
-    color-mix(in oklab, var(--deep-1) 13%, white),
-    transparent
-  );
-}
-.bouquet-leaf {
-  position: absolute;
-  left: 42%;
-  top: 80%;
-  width: calc(156px * var(--s));
-  height: calc(112px * var(--s));
-  transform-origin: 6% 7%;
-  transform: rotate(var(--r));
-  opacity: 0.92;
-  animation: bouquet-sway 7s ease-in-out calc(var(--i) * -0.9s) infinite;
-  filter: drop-shadow(0 8px 10px rgba(60, 20, 50, 0.16));
-}
-@keyframes bouquet-sway {
-  0%,
-  100% {
-    transform: rotate(var(--r));
-  }
-  50% {
-    transform: rotate(calc(var(--r) + 3.5deg));
-  }
-}
-.auth-form {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
+  align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 24px 34px;
-  color: var(--af-fg);
+  color: var(--foreground);
 }
-.auth-form h2 {
+.lg-signin h2 {
   font-family: var(--font-display);
-  font-size: 38px;
+  font-size: 34px;
   line-height: 1.1;
-  color: var(--af-fg);
+  margin: 14px 0 0;
 }
-.auth-sub {
-  margin-top: 4px;
-  font-size: 13px;
-  color: var(--af-muted);
+.lg-face {
+  margin-top: 16px;
+  min-height: 44px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid #fff;
+  color: var(--foreground);
+  box-shadow: 0 8px 18px -10px rgba(90, 40, 80, 0.3);
 }
-.auth-face {
-  margin: 14px auto 0;
-  color: var(--af-fg);
-  background: var(--af-key);
-  border: 1px solid var(--af-key-line);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+.lg-face:hover {
+  background: #fff;
+  color: var(--foreground);
 }
-.auth-face:hover {
-  background: var(--af-key-hot);
-  color: var(--af-fg);
+.lg-signin .pin-dots {
+  margin: 20px 0 0;
 }
-.auth-form .pin-dots {
-  margin: 14px 0 4px;
+.lg-signin .pin-dots i {
+  border-color: var(--primary);
 }
-.auth-form .pin-dots i {
-  border-color: var(--af-line);
+.lg-signin .pin-dots i.filled {
+  background: var(--primary);
+  border-color: var(--primary);
 }
-.auth-form .pin-dots i.filled {
-  background: var(--af-fill);
-  border-color: var(--af-fill);
+.pin-status {
+  min-height: 22px;
+  display: grid;
+  place-items: center;
+  margin: 2px 0 4px;
 }
-.auth-form .pin-keypad {
-  margin: 12px auto 6px;
+.pin-status .auth-error {
+  min-height: 0;
+  margin: 0;
 }
-.auth-form .pin-keypad .pin-key {
-  height: 54px;
-  color: var(--af-fg);
-  background: var(--af-key);
-  border: 1px solid var(--af-key-line);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+.lg-signin .pin-keypad {
+  width: 100%;
+  margin: 6px auto 6px;
+  max-width: 280px;
+  gap: 10px;
 }
-.auth-form .pin-keypad .pin-key:hover,
-.auth-form .pin-keypad .pin-key.pressed {
-  background: var(--af-key-hot);
+.lg-signin .pin-keypad .pin-key {
+  height: 64px;
+  border-radius: 22px;
+  font-size: 22px;
+  background: rgba(255, 255, 255, 0.74);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 8px 16px -10px rgba(90, 40, 80, 0.32),
+    inset 0 1px 0 #fff;
 }
-.auth-form .auth-error {
-  color: var(--af-error);
+.lg-signin .pin-keypad .pin-key:hover,
+.lg-signin .pin-keypad .pin-key.pressed {
+  background: #fff;
 }
-.auth-form .auth-forgot {
-  color: var(--af-fg);
-  align-self: center;
+.lg-signin .pin-keypad .pin-key.pressed {
+  transform: scale(0.96);
+}
+.lg-forgot {
+  min-height: 44px;
+  color: var(--foreground);
   text-decoration: underline;
   text-underline-offset: 3px;
-  opacity: 0.92;
-}
-.auth-form .auth-meta {
-  margin-top: 10px;
-  color: var(--af-muted);
+  margin-top: 4px;
 }
 
-/* phone and small tablets: glass card over a lighter live background */
-@media (max-width: 899px) {
-  .auth-stage {
-    --af-fg: var(--foreground);
-    --af-muted: var(--muted-foreground);
-    --af-line: var(--rose-soft);
-    --af-fill: var(--primary);
-    --af-key: rgba(255, 255, 255, 0.55);
-    --af-key-line: rgba(255, 255, 255, 0.85);
-    --af-key-hot: rgba(255, 255, 255, 0.9);
-    --af-error: var(--bad-ink);
-    padding: 20px;
-    background:
-      radial-gradient(
-        520px 420px at 12% 6%,
-        color-mix(in oklab, var(--primary) 14%, transparent),
-        transparent 70%
-      ),
-      linear-gradient(165deg, #fdf1f5, #f6f1fb 52%, #ecf8f2);
+/* wrong PIN: the dots shake and turn red (Apple style); only the dots move */
+.pin-shake {
+  animation: pin-shake 0.52s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+.pin-dots.wrong i,
+.lg-signin .pin-dots.wrong i,
+.lg-signin .pin-dots.wrong i.filled {
+  background: var(--pin-wrong);
+  border-color: var(--pin-wrong);
+}
+@keyframes pin-shake {
+  0% {
+    transform: translateX(0);
   }
+  14% {
+    transform: translateX(-12px);
+  }
+  28% {
+    transform: translateX(10px);
+  }
+  42% {
+    transform: translateX(-8px);
+  }
+  56% {
+    transform: translateX(6px);
+  }
+  70% {
+    transform: translateX(-4px);
+  }
+  84% {
+    transform: translateX(2px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+@keyframes pin-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* variant B: a thin frame, almost clear */
+.auth-stage[data-glass="frame"] .lg-signin {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.05));
+  -webkit-backdrop-filter: blur(8px) saturate(150%);
+  backdrop-filter: blur(8px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow:
+    0 24px 50px -28px rgba(90, 40, 80, 0.22),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+}
+.auth-stage[data-glass="frame"][data-refract="on"] .lg-signin {
+  -webkit-backdrop-filter: url(#lg-refract) blur(8px) saturate(150%);
+  backdrop-filter: url(#lg-refract) blur(8px) saturate(150%);
+}
+.auth-stage[data-glass="frame"] .lg-signin::after {
+  display: none;
+}
+
+/* phone and small tablets */
+@media (max-width: 899px) {
   .ls-laptop {
     display: none;
   }
   .ls-phone {
     display: block;
   }
-  .ls-phone .ls-leaf {
-    opacity: calc(var(--o) * 2.4);
+  .lg-signin {
+    width: min(380px, calc(100vw - 32px));
+    min-height: 0;
+    border-radius: 32px;
+    padding: 30px 24px 18px;
   }
-  .ls-phone .ls-bubble {
-    opacity: calc(var(--o) * 3);
-  }
-  .auth-split {
-    display: block;
-    width: min(390px, calc(100vw - 40px));
-    height: auto;
-    border-radius: 28px;
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.24));
-    -webkit-backdrop-filter: blur(26px) saturate(175%);
-    backdrop-filter: blur(26px) saturate(175%);
-    border: 1px solid rgba(255, 255, 255, 0.75);
-    box-shadow:
-      0 24px 50px -24px rgba(35, 31, 32, 0.3),
-      inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  }
-  .auth-curve,
-  .bouquet {
-    display: none;
-  }
-  .auth-light {
-    align-items: center;
-    padding: 30px 24px 0;
-    text-align: center;
-  }
-  .auth-light .brand-mark--lg {
-    align-items: center;
-    width: 100%;
-  }
-  .auth-tagline {
-    position: static;
-    margin-top: 6px;
-    font-size: 12px;
-  }
-  .auth-form {
-    padding: 14px 24px 22px;
-  }
-  .auth-form h2 {
+  .lg-signin h2 {
     font-size: 30px;
   }
-  .auth-form .pin-keypad .pin-key {
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset;
+  .lg-signin .pin-keypad .pin-key {
+    height: 56px;
   }
 }
-.auth-stage[data-phone="current"] .ls-body {
-  animation: none;
-}
-@media (max-width: 899px) {
-  .auth-stage[data-phone="current"] .auth-split {
-    background: var(--glass);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+@media (max-height: 700px) {
+  .lg-signin {
+    padding-top: 20px;
+    padding-bottom: 10px;
+  }
+  .lg-signin .brand-mark--lg img {
+    width: 150px;
+    height: 42px;
+  }
+  .lg-signin .brand-mark--lg .brand-pulse {
+    font-size: 28px;
+  }
+  .lg-signin h2 {
+    font-size: 26px;
+    margin-top: 8px;
+  }
+  .lg-face {
+    margin-top: 10px;
+  }
+  .lg-signin .pin-dots {
+    margin-top: 12px;
+  }
+  .lg-signin .pin-keypad {
+    gap: 8px;
+  }
+  .lg-signin .pin-keypad .pin-key {
+    height: 52px;
   }
 }
+
+/* calm modes */
 @media (prefers-reduced-motion: reduce) {
-  .ls-body,
-  .bouquet-leaf {
+  .ls-body {
     animation: none;
+  }
+  /* the one exception to the global no-animation rule above: a 0.3 s fade of the red dots, no movement */
+  .pin-shake {
+    animation: pin-pulse 0.3s ease-in-out both !important;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-lg,
+  .auth-stage[data-glass="frame"] .lg-signin {
+    background: rgba(255, 255, 255, 0.96);
   }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .auth-split,
-  .auth-form .pin-keypad .pin-key,
-  .auth-face {
+  .glass-lg,
+  .auth-stage[data-glass="frame"] .lg-signin,
+  .auth-stage[data-refract="on"] .glass-lg {
+    background: rgba(255, 255, 255, 0.96);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+}
+
+/* Settings: a few quiet rows (Round 5) */
+.settings-col {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+}
+.settings-card {
+  padding: 4px 20px;
+}
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 64px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(35, 31, 32, 0.08);
+}
+.settings-row:last-child {
+  border-bottom: 0;
+}
+.settings-row p,
+.settings-row > strong {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.settings-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.settings-text strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.settings-text small {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.settings-row .pulse-button {
+  min-height: 44px;
+}
+
+/* Round 5: the unsaved-changes bar buttons are comfortable to press on every device */
+.save-bar button {
+  min-height: 44px;
+}
+.draft-total {
+  cursor: default;
+  background: rgba(109, 58, 134, 0.09);
+  border-color: rgba(109, 58, 134, 0.22);
+  color: var(--ink);
+}
+.draft-row > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* ───────── One glass material across the dashboard (Round 5, T1b) ─────────
+   Same rim, highlight and depth as the sign-in. Cards (many) carry NO blur: the page behind them is a soft
+   gradient, so a blur would only cost speed. Blur stays on the few big surfaces (sidebar, rail, side panel,
+   bars, sheets), at most 6 per screen. */
+:root {
+  --gc-fill: linear-gradient(160deg, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.52));
+  --gc-hi: radial-gradient(110% 80% at 0% 0%, rgba(255, 255, 255, 0.6), transparent 62%);
+  --gc-rim: rgba(255, 255, 255, 0.88);
+  --gc-inner:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 0 22px rgba(255, 255, 255, 0.18);
+  --gc-depth: 0 22px 44px -26px rgba(90, 40, 80, 0.28), 0 6px 16px -8px rgba(90, 40, 80, 0.08);
+}
+.glass-card {
+  background: var(--gc-hi), var(--gc-fill);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 1.5px solid var(--gc-rim);
+  box-shadow: var(--gc-inner), var(--gc-depth);
+}
+.glass-card.interactive-card:hover {
+  box-shadow: var(--gc-inner), var(--shadow-lift);
+}
+.sidebar,
+.attention-rail,
+.detail-panel {
+  background: var(--gc-hi), var(--gc-fill);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+  border: 1.5px solid var(--gc-rim);
+  box-shadow: var(--gc-inner), var(--gc-depth);
+}
+.sidebar {
+  background: var(--gc-hi), linear-gradient(160deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.26));
+}
+.detail-panel {
+  background: var(--gc-hi), linear-gradient(160deg, rgba(255, 255, 255, 0.93), rgba(255, 255, 255, 0.82));
+}
+.save-bar {
+  background: var(--gc-hi), linear-gradient(160deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.7));
+  border: 1.5px solid var(--gc-rim);
+  box-shadow: var(--gc-inner), 0 14px 40px -12px rgba(90, 40, 80, 0.3);
+}
+.auth-card,
+.auth-sheet {
+  background: var(--gc-hi), linear-gradient(160deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.78));
+  border: 1.5px solid var(--gc-rim);
+  box-shadow: var(--gc-inner), var(--gc-depth);
+}
+@media (max-width: 760px) {
+  .bottom-nav {
+    background: var(--gc-hi), linear-gradient(160deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.62));
+    border-top: 1.5px solid var(--gc-rim);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 -8px 30px rgba(90, 40, 80, 0.08);
+  }
+}
+/* toasts (sonner) take the same material */
+[data-sonner-toast] {
+  background: var(--gc-hi), linear-gradient(160deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.76)) !important;
+  border: 1.5px solid var(--gc-rim) !important;
+  box-shadow: var(--gc-inner), var(--gc-depth) !important;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass-card,
+  .sidebar,
+  .attention-rail,
+  .detail-panel,
+  .save-bar,
+  .auth-card,
+  .auth-sheet,
+  [data-sonner-toast] {
+    background: #fffdfb !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .sidebar,
+  .attention-rail,
+  .detail-panel,
+  .save-bar,
+  [data-sonner-toast] {
+    background: rgba(255, 253, 251, 0.94);
+  }
+}
+/* soft pastel colour behind the app (the same blush, lavender and mint as the sign-in) so the glass has something to show */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(48vmax 40vmax at 8% 12%, rgba(255, 190, 210, 0.42), transparent 70%),
+    radial-gradient(44vmax 38vmax at 92% 8%, rgba(214, 196, 255, 0.4), transparent 70%),
+    radial-gradient(50vmax 42vmax at 88% 92%, rgba(190, 236, 214, 0.42), transparent 70%),
+    radial-gradient(40vmax 34vmax at 14% 96%, rgba(255, 224, 170, 0.34), transparent 70%);
+}
+:root {
+  --gc-fill: linear-gradient(160deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.4));
+}
+@media (prefers-reduced-transparency: reduce) {
+  body::before {
+    opacity: 0.5;
   }
 }

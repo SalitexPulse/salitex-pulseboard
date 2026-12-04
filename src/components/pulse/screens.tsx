@@ -31,6 +31,7 @@ import {
   BestTable,
   BarList,
   DetailLink,
+  DraftStock,
 } from "./visuals";
 import { Security } from "./auth";
 import { RailShell } from "./rail";
@@ -243,14 +244,16 @@ function BasitScreenBody({ screen }: { screen: string }) {
     <div className={`section-content ${tone}`}>
       <div className="section-title">
         <h2>{titles[screen] ?? "Today"}</h2>
-        <span className="chip">
-          <Clock size={11} />{" "}
-          {screen === "fulfilment" || screen === "complaints"
-            ? "Last 30 days"
-            : screen === "reports"
-              ? "26 Nov 2026"
-              : "1–27 Nov 2026"}
-        </span>
+        {screen !== "settings" && (
+          <span className="chip">
+            <Clock size={11} />{" "}
+            {screen === "fulfilment" || screen === "complaints"
+              ? "Last 30 days"
+              : screen === "reports"
+                ? "26 Nov 2026"
+                : "1–27 Nov 2026"}
+          </span>
+        )}
       </div>
       <div className="section-stack">
         {screen === "sales" && <ReportSales />}
@@ -288,7 +291,12 @@ function BasitScreenBody({ screen }: { screen: string }) {
             </Card>
           </>
         )}
-        {screen === "stock" && <ReportStock />}
+        {screen === "stock" && (
+          <>
+            <ReportStock />
+            <DraftStock />
+          </>
+        )}
         {screen === "fulfilment" && (
           <>
             <div className="section-metrics">
@@ -333,12 +341,12 @@ function BasitScreenBody({ screen }: { screen: string }) {
           </Card>
         )}
         {screen === "settings" && (
-          <>
-            <Card title="Sign-in & devices" tone="rose">
+          <div className="settings-col">
+            <section className="glass-card settings-card" aria-label="Account">
               <Security />
-            </Card>
+            </section>
             <BasitTargets />
-          </>
+          </div>
         )}
       </div>
     </div>

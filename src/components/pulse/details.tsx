@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { label, money, lowCover } from "@/data/queries";
 import { excel } from "@/lib/pulse/export";
 import { type Owner, designHistory } from "@/data/api";
+import { FEATURES } from "@/lib/pulse/features";
 import { usePulse, useLayers } from "./hooks";
 import { BestTable, BarList } from "./visuals";
 import { Mini, ReportsList } from "./screens";
@@ -142,17 +143,25 @@ function BasitDetails({ owner }: { owner: Owner }) {
             <Mini title="Returns" value={`${(sales.returns / 100000).toFixed(1)} L`} />
           </div>
           <div className="slice-tabs">
-            {(["channel", "collection", "hour", "city"] as const).map((tab) => (
-              <Button
-                key={tab}
-                variant="secondary"
-                size="sm"
-                className={`pulse-button ${by === tab ? "active" : ""}`}
-                onClick={() => update({ panel, by: tab })}
-              >
-                By {tab}
-              </Button>
-            ))}
+            {(["channel", "collection", "hour", "city"] as const)
+              .filter((tab) =>
+                tab === "hour"
+                  ? FEATURES.salesByHour
+                  : tab === "city"
+                    ? FEATURES.salesByCity
+                    : true,
+              )
+              .map((tab) => (
+                <Button
+                  key={tab}
+                  variant="secondary"
+                  size="sm"
+                  className={`pulse-button ${by === tab ? "active" : ""}`}
+                  onClick={() => update({ panel, by: tab })}
+                >
+                  By {tab}
+                </Button>
+              ))}
           </div>
           <div className="panel-chart">
             <BarList

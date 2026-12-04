@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { biometricKind, pinKeyFor } from "@/components/pulse/auth";
-import { LEAF_PATH, LOGIN_PHONE_STYLE, LOGIN_THEME } from "@/components/pulse/login-scene";
+import { pinKeyFor } from "@/components/pulse/auth";
+import { biometricFor } from "@/lib/pulse/biometric";
+import { LEAF_PATH, LOGIN_GLASS } from "@/components/pulse/login-scene";
 
 const walk = (dir: string): string[] =>
   readdirSync(dir).flatMap((f) => {
@@ -59,30 +60,94 @@ describe("the Salitex leaf", () => {
       'fill="currentColor"',
     );
   });
-  it("sign-in defaults are the decided ones", () => {
-    expect(LOGIN_PHONE_STYLE).toBe("glass-live");
-    expect(["rose", "emerald"]).toContain(LOGIN_THEME);
+  it("sign-in has one glass card on every size: variant A (thick) is the default", () => {
+    expect(LOGIN_GLASS).toBe("thick");
   });
 });
 
-describe("Face ID or Touch ID wording and icon", () => {
-  const IPHONE =
-    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1";
-  const MAC =
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15";
-  const WINDOWS =
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36";
-  it("an iPhone is Face ID even though its browser string says Mac", () => {
-    expect(biometricKind(IPHONE)).toBe("Face ID");
+describe("biometric wording and icon follow the device (real browser strings)", () => {
+  const UA = {
+    iphone:
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1",
+    ipadOld:
+      "Mozilla/5.0 (iPad; CPU OS 16_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.6 Mobile/15E148 Safari/604.1",
+    macSafari:
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15",
+    macChrome:
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+    winChrome:
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+    winEdge:
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 Edg/124.0.0.0",
+    android:
+      "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36",
+    linux: "Mozilla/5.0 (X11; Linux x86_64; rv:125.0) Gecko/20100101 Firefox/125.0",
+  };
+  const show = (b: ReturnType<typeof biometricFor>) => [b.label, b.icon, b.deviceName];
+  it("an iPhone is Face ID with the face icon, even though its text says Mac OS X", () => {
+    expect(show(biometricFor(UA.iphone))).toEqual(["Face ID", "face", "iPhone"]);
   });
-  it("a Mac is Touch ID, a Windows laptop shows Face ID", () => {
-    expect(biometricKind(MAC)).toBe("Touch ID");
-    expect(biometricKind(WINDOWS)).toBe("Face ID");
+  it("an iPad is Face ID, in both its old and its desktop-style browser text", () => {
+    expect(show(biometricFor(UA.ipadOld))).toEqual(["Face ID", "face", "iPad"]);
+    expect(show(biometricFor(UA.macSafari, { maxTouchPoints: 5 }))).toEqual([
+      "Face ID",
+      "face",
+      "iPad",
+    ]);
   });
-  it("the sign-in code no longer draws a fingerprint for Face ID", () => {
+  it("a Mac (no touch screen) is Touch ID with the fingerprint, in Safari and Chrome", () => {
+    expect(show(biometricFor(UA.macSafari, { maxTouchPoints: 0 }))).toEqual([
+      "Touch ID",
+      "finger",
+      "Mac",
+    ]);
+    expect(show(biometricFor(UA.macChrome, { platform: "macOS" }))).toEqual([
+      "Touch ID",
+      "finger",
+      "Mac",
+    ]);
+  });
+  it("Windows is Windows Hello with the fingerprint, in Chrome and Edge", () => {
+    expect(show(biometricFor(UA.winChrome, { platform: "Windows" }))).toEqual([
+      "Windows Hello",
+      "finger",
+      "Windows laptop",
+    ]);
+    expect(show(biometricFor(UA.winEdge))).toEqual(["Windows Hello", "finger", "Windows laptop"]);
+  });
+  it("Android is Fingerprint", () => {
+    expect(show(biometricFor(UA.android, { platform: "Android" }))).toEqual([
+      "Fingerprint",
+      "finger",
+      "Android phone",
+    ]);
+  });
+  it("anything else says Biometric sign-in", () => {
+    expect(show(biometricFor(UA.linux))).toEqual(["Biometric sign-in", "finger", "This device"]);
+    expect(biometricFor("", { platform: "Chrome OS" }).label).toBe("Biometric sign-in");
+  });
+  it("the browser's own platform hint wins over the user agent text", () => {
+    expect(biometricFor(UA.linux, { platform: "Windows" }).label).toBe("Windows Hello");
+    expect(biometricFor(UA.winChrome, { platform: "Android" }).label).toBe("Fingerprint");
+  });
+  it("no screen or message hard-codes Face ID any more (only the helper knows the names)", () => {
+    for (const f of [
+      "src/components/pulse/auth.tsx",
+      "src/data/api.ts",
+      "src/components/pulse/screens.tsx",
+    ]) {
+      const code = readFileSync(f, "utf8")
+        .split("\n")
+        .filter((l) => !/^\s*(\/\/|\/\*|\*)/.test(l));
+      expect(
+        code.filter((l) => l.includes("Face ID")),
+        f,
+      ).toEqual([]);
+    }
+  });
+  it("the face-scan icon is used for Face ID and the fingerprint only for the others", () => {
     const code = readFileSync("src/components/pulse/auth.tsx", "utf8");
-    const fingerprints = code.split("<Fingerprint").length - 1; // only inside BiometricIcon, for Touch ID
-    expect(fingerprints).toBe(1);
+    expect(code.split("<Fingerprint").length - 1).toBe(1);
     expect(code).toContain("<ScanFace");
   });
 });

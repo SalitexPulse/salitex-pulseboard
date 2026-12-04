@@ -13,6 +13,7 @@ import {
   Line,
 } from "recharts";
 import { ArrowUpRight } from "lucide-react";
+import { FEATURES } from "@/lib/pulse/features";
 import { Button } from "@/components/ui/button";
 import { money, label } from "@/data/queries";
 import { coverState } from "@/data/api";
@@ -263,7 +264,7 @@ export function BestTable({
               <th>Sold yesterday</th>
               <th>On hand</th>
               <th>Days of cover</th>
-              <th>Sizes</th>
+              {FEATURES.sizeChips && <th>Sizes</th>}
               <th>Ads</th>
             </tr>
           </thead>
@@ -294,21 +295,23 @@ export function BestTable({
                     <span>{r.cover} days</span>
                   </div>
                 </td>
-                <td>
-                  {r.sizes.length > 0 && (
-                    <div className="size-chips">
-                      {r.sizes.map((s) => (
-                        <span
-                          key={s.size}
-                          className={`size-chip ${s.low ? "low" : ""}`}
-                          title={`${s.size}: ${s.onHand} on hand · ${s.cover} days`}
-                        >
-                          {s.size}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </td>
+                {FEATURES.sizeChips && (
+                  <td>
+                    {r.sizes.length > 0 && (
+                      <div className="size-chips">
+                        {r.sizes.map((s) => (
+                          <span
+                            key={s.size}
+                            className={`size-chip ${s.low ? "low" : ""}`}
+                            title={`${s.size}: ${s.onHand} on hand · ${s.cover} days`}
+                          >
+                            {s.size}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </td>
+                )}
                 <td>
                   <span className={`ad-chip ${r.adsOn ? "" : "off"}`}>
                     {r.adsOn ? "On" : "Off"}
@@ -339,7 +342,7 @@ export function BestTable({
                 <small>
                   {r.soldYesterday} sold yesterday · {r.onHand} on hand
                 </small>
-                {r.sizes.length > 0 && (
+                {FEATURES.sizeChips && r.sizes.length > 0 && (
                   <div className="size-chips">
                     {r.sizes.map((z) => (
                       <span key={z.size} className={`size-chip ${z.low ? "low" : ""}`}>
@@ -420,5 +423,38 @@ export function DetailLink({ children, onClick }: { children: ReactNode; onClick
       {children}
       <ArrowUpRight size={12} />
     </Button>
+  );
+}
+
+/** Pieces held that are not live on the website (Shopify "draft"): nobody can buy them. Numbers come from the server. */
+export function DraftStock() {
+  const { data } = usePulse();
+  const d = data.stock.draft;
+  if (!d || d.pieces === 0) return null;
+  const max = Math.max(...d.top.map((x) => x.value), 1);
+  return (
+    <Card
+      title="In draft, not for sale"
+      tone="plum"
+      meta={`${data.stock.sample ? "SAMPLE · " : ""}${d.designs} designs · at retail price`}
+    >
+      <div className="stock-alert draft-total">
+        <strong className="editorial">{d.pieces.toLocaleString("en-PK")}</strong>
+        <span>pieces worth {money(d.value)}</span>
+      </div>
+      {d.top.map((x) => (
+        <div className="stock-row draft-row" key={x.code}>
+          <span>
+            {x.name}
+            <em className="design-code">{x.code}</em>
+          </span>
+          <div className="bar-list-track">
+            <span style={{ width: `${(x.value / max) * 100}%` }} />
+          </div>
+          <strong>{money(x.value)}</strong>
+          <em>{x.pieces}</em>
+        </div>
+      ))}
+    </Card>
   );
 }
