@@ -61,7 +61,7 @@ describe("the Salitex leaf", () => {
     );
   });
   it("sign-in has one glass card on every size: variant A (thick) is the default", () => {
-    expect(LOGIN_GLASS).toBe("thick");
+    expect(LOGIN_GLASS).toBe("frame");
   });
 });
 

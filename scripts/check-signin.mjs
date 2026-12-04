@@ -265,14 +265,14 @@ for (const [w, h] of [
 }
 
 // ── variant B and calm modes
-({ ctx, page } = await newPage(1440, 900, false, { query: "?glass=frame" }));
+({ ctx, page } = await newPage(1440, 900, false, { query: "?glass=thick" }));
 const fb = await page.evaluate(() => ({
   g: document.querySelector(".auth-stage").dataset.glass,
   blur: getComputedStyle(document.querySelector(".lg-signin")).backdropFilter,
 }));
 check(
-  "variant B (?glass=frame) switches the card to the thin frame",
-  fb.g === "frame" && /blur\(8px\)/.test(fb.blur),
+  "variant A (?glass=thick) switches the card to the thick glass",
+  fb.g === "thick" && /blur\(22px\)/.test(fb.blur),
   fb.blur.slice(0, 60),
 );
 await ctx.close();

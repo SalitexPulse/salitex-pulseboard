@@ -16,9 +16,9 @@ export function Leaf({ className, style }: { className?: string; style?: CSSProp
   );
 }
 
-/** Glass variant for the sign-in card (Huzaifah picks): "thick" = bright rim and inner glow, "frame" = hairline edge. `?glass=frame` previews B. */
+/** Glass variant for the sign-in card (Huzaifah picked "frame" on 4 Dec): "thick" = bright rim and inner glow, "frame" = hairline edge. `?glass=frame` previews B. */
 export type LoginGlass = "thick" | "frame";
-export const LOGIN_GLASS: LoginGlass = "thick";
+export const LOGIN_GLASS: LoginGlass = "frame";
 
 type Sphere = {
   kind: "sphere";
